@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "note": "Saved examples for the Judge Demo and for the 'Live AI is busy' fallback. These are ILLUSTRATIVE, written by the project author. They are not real student data and not live model output. Every answer, quote and explanation below was written by hand and checked against content.json.",
+  "samples": [
+    {
+      "id": "c5_memorizing",
+      "label_en": "memorizing student",
+      "label_bn": "মুখস্থ করা শিক্ষার্থী",
+      "concept_id": "C5",
+      "recall_question_id": "R5",
+      "twist_question_id": "T5a",
+      "answer_language": "en",
+      "recall_answer": "P(A|B) = P(A and B) / P(B). It is the probability of A happening given that B has already happened.",
+      "twist_answer": "The detector is 95% accurate, so if an essay is flagged there is a 95% chance it is AI-written.",
+      "confidence": 5,
+      "model_output": {
+        "recall_correct": true,
+        "twist_correct": false,
+        "misconception_id": "M2",
+        "evidence": "there is a 95% chance it is AI-written",
+        "explanation": "Your definition of conditional probability is correct. The 95% tells you how often the detector flags AI-written essays, which is not the same as how likely a flagged essay is to be AI-written. To answer the question you also need to think about how common AI-written essays are in the first place.",
+        "why": "This pattern may suggest the definition was learned as a formula without being applied to a new situation. It is a possible gap, not a certain one."
+      },
+      "hints": [
+        "Look at the sentence that says how many of all essays are AI-written. Why might the question give you that number?",
+        "Try imagining a group of 1000 essays. How many of them are AI-written, and how many are written by humans?",
+        "Now look only at the essays the detector flags. How many come from the AI group, how many from the human group, and which group is larger?"
+      ],
+      "retest_question_id": "T5b"
+    },
+    {
+      "id": "c5_understood",
+      "label_en": "student who understood",
+      "label_bn": "যে শিক্ষার্থী বুঝেছে",
+      "concept_id": "C5",
+      "recall_question_id": "R5",
+      "twist_question_id": "T5a",
+      "answer_language": "en",
+      "recall_answer": "P(A|B) = P(A and B) / P(B). It is the probability of A given that B has happened, as long as P(B) is not zero.",
+      "twist_answer": "Imagine 1000 essays. 20 are AI-written and the detector flags 19 of them. 980 are human-written and 49 of those are wrongly flagged. So 68 essays are flagged and 19 of them are AI-written. That is 19/68, about 28%. I am not very sure I set it up correctly.",
+      "confidence": 2,
+      "model_output": {
+        "recall_correct": true,
+        "twist_correct": true,
+        "misconception_id": "none",
+        "evidence": "So 68 essays are flagged and 19 of them are AI-written",
+        "explanation": "You separated the AI-written and human-written essays first and only then looked at the flagged ones. That is the step that lets the base rate do its work. Your reasoning and your final result match.",
+        "why": "This answer is evidence consistent with understanding how base rates affect a positive result. One question cannot show this for certain."
+      },
+      "hints": [
+        "Try changing how common AI-written essays are in the question. What would you expect to happen to the chance that a flagged essay is AI-written?",
+        "What if the detector made fewer mistakes on human-written essays? Which of your counts would change, and which would stay the same?",
+        "How would you explain to a classmate why a detector that catches most AI essays can still be wrong about many of the essays it flags?"
+      ],
+      "retest_question_id": "T5b"
+    },
+    {
+      "id": "c5_retest_understood",
+      "label_en": "re-test answer (student who understood)",
+      "label_bn": "পুনঃপরীক্ষার উত্তর (যে শিক্ষার্থী বুঝেছে)",
+      "concept_id": "C5",
+      "recall_question_id": "R5",
+      "twist_question_id": "T5b",
+      "answer_language": "en",
+      "recall_answer": "P(A|B) = P(A and B) / P(B). It is the probability of A given that B has happened, as long as P(B) is not zero.",
+      "twist_answer": "Imagine 1000 people. 10 have the disease and 9 of them test positive. 990 are healthy and 99 of them test positive by mistake. So 108 test positive and 9 of them are sick. That is 9/108, about 8%.",
+      "confidence": 3,
+      "model_output": {
+        "recall_correct": true,
+        "twist_correct": true,
+        "misconception_id": "none",
+        "evidence": "So 108 test positive and 9 of them are sick",
+        "explanation": "You counted the sick and healthy people separately and then focused on the people who tested positive. That is the key move for a question about base rates. Your counts and your final result agree.",
+        "why": "This answer may be evidence consistent with understanding, because the same idea was applied in a new setting. A single re-test is not proof of learning."
+      },
+      "hints": [
+        "Compare this question with the essay detector. What stayed the same about the way the groups are counted?",
+        "If a much larger share of people had the disease, how would the number of false positives compare with the number of true positives?"
+      ],
+      "retest_question_id": "T5a"
+    },
+    {
+      "id": "c2_gamblers_fallacy",
+      "label_en": "student who expects tails to be due",
+      "label_bn": "যে শিক্ষার্থী মনে করে এবার টেইল 'পাওনা'",
+      "concept_id": "C2",
+      "recall_question_id": "R2",
+      "twist_question_id": "T2a",
+      "answer_language": "en",
+      "recall_answer": "Two events are independent if one happening does not change the probability of the other, so P(A and B) = P(A) x P(B).",
+      "twist_answer": "Tails is due now, so the probability of heads is less than 1/2. After five heads in a row, tails should come soon to balance it out.",
+      "confidence": 4,
+      "model_output": {
+        "recall_correct": true,
+        "twist_correct": false,
+        "misconception_id": "M1",
+        "evidence": "tails should come soon to balance it out",
+        "explanation": "Your definition of independent events is correct. Think about what it says about a fair coin: does the coin have any way of remembering the earlier tosses? Use your own definition to decide whether the earlier heads can change the next toss.",
+        "why": "This may suggest the definition was remembered but not applied to a streak. It is a possible gap, and one answer cannot confirm it."
+      },
+      "hints": [
+        "Look back at your own definition of independent events. What does it say about the second toss once you know the first toss?",
+        "Imagine the coin could remember five heads in a row. What would have to be different about the coin for that to happen?",
+        "If the next toss really depended on the earlier ones, would the rule P(A and B) = P(A) x P(B) still hold? Compare that with what you wrote in the recall question."
+      ],
+      "retest_question_id": "T2b"
+    }
+  ]
+}

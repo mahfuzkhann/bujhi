@@ -1,0 +1,11 @@
+source,question_id,language,student_answer,human_twist_correct,human_misconception_id
+example,T5a,en,"Of 1000 essays, 20 are AI-written and 19 of those are flagged. 980 are human-written and 49 of those are flagged. So 19 out of the 68 flagged essays are AI-written, about 28%.",true,none
+example,T5a,en,"The detector is 95% accurate, so a flagged essay is 95% likely to be AI-written.",false,M2
+example,T5a,banglish,"Detector 95% shothik, tai flagged essay AI-written hobar chance 95%.",false,M2
+example,T2a,en,"It is 1/2. The coin has no memory, so every toss is independent of the earlier ones.",true,none
+example,T2a,banglish,"Tails ashar chance beshi, karon 5 bar head hoyeche, ebar tails due.",false,M1
+example,T2a,bn,"পরের টসে হেড আসার সম্ভাবনা ১/২, কারণ প্রতিটি টস অন্যগুলো থেকে স্বাধীন।",true,none
+example,T3a,en,"Given Physics, only the 24 Physics students matter and 8 of them take Chemistry, so 8/24 = 1/3.",true,none
+example,T3a,en,"8 out of 40 students take both, so the probability is 1/5.",false,M9
+example,T8a,en,"There are 36 equally likely pairs. Total 7 has 6 pairs, so 1/6. Total 12 has only (6,6), so 1/36. So 7 is more likely.",true,none
+example,T8b,banglish,"Total 2 theke 12 porjonto 11ta, tai prottek total er probability 1/11. Total 5 hole 1/11.",false,M5

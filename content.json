@@ -1,0 +1,404 @@
+{
+  "topic": "Probability & Evidence",
+  "seed_notes": [
+    "The supplied seed contained 9 questions (R2, T2a, T2b, R5, T5a, T5b, R6, T6a, T6b), not 8. All were kept unchanged.",
+    "T5a and T5b list M6 in 'targets', but M6 belongs to concept C4 while both questions belong to C5. Kept exactly as supplied. The application only offers misconceptions that belong to the question's own concept, so a C5 diagnosis cannot return M6.",
+    "R5 ('Define conditional probability') is attached to C5 (Base rates) although it defines the C3 idea. Kept as supplied. C3 has its own recall question, R3.",
+    "Seed misconceptions had only 'wrong_belief'. A short display 'name' (English) and 'name_bn' were added to every misconception. Items marked \"origin\": \"added\" were not in the seed.",
+    "All Bangla text was drafted during expansion and is NOT human-reviewed (bn_reviewed is false everywhere)."
+  ],
+  "concepts": [
+    {
+      "id": "C1",
+      "name": "Basic probability",
+      "requires": [],
+      "name_bn": "মৌলিক সম্ভাবনা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C2",
+      "name": "Independence",
+      "requires": ["C1"],
+      "name_bn": "ঘটনার স্বাধীনতা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C3",
+      "name": "Conditional probability",
+      "requires": ["C1"],
+      "name_bn": "শর্তাধীন সম্ভাবনা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C4",
+      "name": "P(A|B) vs P(B|A)",
+      "requires": ["C3"],
+      "name_bn": "P(A|B) বনাম P(B|A)",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C5",
+      "name": "Base rates",
+      "requires": ["C3", "C4"],
+      "name_bn": "মূল হার (বেস রেট)",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C6",
+      "name": "Joint events",
+      "requires": ["C1"],
+      "name_bn": "যৌথ ঘটনা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C7",
+      "name": "Sample size and variability",
+      "requires": ["C1"],
+      "name_bn": "নমুনার আকার ও পরিবর্তনশীলতা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "C8",
+      "name": "Counting equally likely outcomes",
+      "requires": ["C1"],
+      "name_bn": "সমসম্ভব ফলাফল গণনা",
+      "bn_reviewed": false
+    }
+  ],
+  "misconceptions": [
+    {
+      "id": "M1",
+      "concept_id": "C2",
+      "wrong_belief": "After a streak of the same outcome, the opposite is 'due' (gambler's fallacy).",
+      "name": "Gambler's fallacy",
+      "name_bn": "জুয়াড়ির ভুল ধারণা (গ্যাম্বলার্স ফ্যালাসি)",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M2",
+      "concept_id": "C5",
+      "wrong_belief": "Ignores the base rate: thinks a 95%-accurate test means a positive result is 95% likely to be correct.",
+      "name": "Ignoring the base rate",
+      "name_bn": "বেস রেট উপেক্ষা করা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M3",
+      "concept_id": "C6",
+      "wrong_belief": "A more detailed, more 'typical' description is judged more likely (conjunction fallacy).",
+      "name": "Conjunction fallacy",
+      "name_bn": "বিস্তারিত বর্ণনাকে বেশি সম্ভাব্য ভাবা (কনজাংশন ফ্যালাসি)",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M4",
+      "concept_id": "C7",
+      "wrong_belief": "Small and large samples vary equally.",
+      "name": "Small and large samples vary equally",
+      "name_bn": "ছোট ও বড় নমুনা সমান পরিবর্তনশীল ভাবা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M5",
+      "concept_id": "C8",
+      "wrong_belief": "All sums of two dice are equally likely.",
+      "name": "All dice sums equally likely",
+      "name_bn": "দুটি ছক্কার সব যোগফলকে সমসম্ভব ভাবা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M6",
+      "concept_id": "C4",
+      "wrong_belief": "P(A|B) and P(B|A) are the same thing.",
+      "name": "Confusing P(A|B) with P(B|A)",
+      "name_bn": "P(A|B) ও P(B|A) গুলিয়ে ফেলা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M7",
+      "concept_id": "C2",
+      "wrong_belief": "Independent events and mutually exclusive events are the same.",
+      "name": "Independent = mutually exclusive",
+      "name_bn": "স্বাধীন ও পরস্পর বর্জনশীল ঘটনাকে এক ভাবা",
+      "bn_reviewed": false
+    },
+    {
+      "id": "M8",
+      "concept_id": "C1",
+      "wrong_belief": "Believes an event with two possible outcomes must have probability 1/2, even when the outcomes are not equally likely.",
+      "name": "Two outcomes means 50-50",
+      "name_bn": "দুটি সম্ভাব্য ফল মানেই ৫০-৫০ ভাবা",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "M9",
+      "concept_id": "C3",
+      "wrong_belief": "Gives P(A and B) as the answer for P(A|B), forgetting to restrict attention to the cases where B happened (no division by P(B)).",
+      "name": "Forgetting to restrict to the given condition",
+      "name_bn": "যা জানা আছে সেই শর্ত অনুযায়ী ক্ষেত্র সীমিত না করা",
+      "bn_reviewed": false,
+      "origin": "added"
+    }
+  ],
+  "questions": [
+    {
+      "id": "R1",
+      "concept_id": "C1",
+      "type": "recall",
+      "text_en": "A bag has 3 red and 7 blue marbles. One marble is drawn at random. What is the probability that it is red?",
+      "reference_reasoning": "3/10. Probability = number of favourable outcomes / total number of equally likely outcomes = 3 / (3 + 7).",
+      "text_bn": "একটি থলিতে ৩টি লাল ও ৭টি নীল মার্বেল আছে। এলোমেলোভাবে একটি মার্বেল তোলা হলো। মার্বেলটি লাল হওয়ার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T1a",
+      "concept_id": "C1",
+      "type": "twist",
+      "targets": ["M8"],
+      "text_en": "A raffle has 200 tickets, exactly one of which wins. You hold 1 ticket. A friend says: 'You either win or you don't, so your chance of winning is 50%.' Is your friend right? What is the probability that you win?",
+      "reference_reasoning": "1/200. 'Win' and 'not win' are not equally likely outcomes. The 200 tickets are the equally likely outcomes and exactly 1 of them wins, so the probability is 1/200.",
+      "text_bn": "একটি র‍্যাফেল ড্র-তে ২০০টি টিকিট আছে, যার মধ্যে ঠিক একটি টিকিট জিতবে। তোমার কাছে ১টি টিকিট আছে। এক বন্ধু বলল, 'হয় তুমি জিতবে, নয় জিতবে না — তাই তোমার জেতার সম্ভাবনা ৫০%।' বন্ধুর কথা কি ঠিক? তোমার জেতার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T1b",
+      "concept_id": "C1",
+      "type": "twist",
+      "targets": ["M8"],
+      "text_en": "A spinner is divided into 4 equal sections: 1 shaded and 3 unshaded. Rani says: 'It lands either on shaded or on unshaded, so the probability of shaded is 1/2.' Is she right? What is the probability that the spinner lands on shaded?",
+      "reference_reasoning": "1/4. Having two kinds of result does not make them equally likely. The 4 equal sections are the equally likely outcomes, and 1 of them is shaded.",
+      "text_bn": "একটি ঘূর্ণায়মান কাঁটা (স্পিনার) ৪টি সমান অংশে ভাগ করা: ১টি অংশ রং করা এবং ৩টি অংশ রং করা নয়। রানী বলল, 'কাঁটা হয় রং করা অংশে থামবে, নয় রং না করা অংশে — তাই রং করা অংশে থামার সম্ভাবনা ১/২।' সে কি ঠিক বলেছে? রং করা অংশে থামার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "R2",
+      "concept_id": "C2",
+      "type": "recall",
+      "text_en": "Define independent events.",
+      "reference_reasoning": "Two events are independent if one happening does not change the probability of the other: P(A and B) = P(A) x P(B).",
+      "text_bn": "স্বাধীন ঘটনা (independent events) কাকে বলে? সংজ্ঞা দাও।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T2a",
+      "concept_id": "C2",
+      "type": "twist",
+      "targets": ["M1"],
+      "text_en": "A fair coin has landed heads 5 times in a row. What is the probability that the next toss is heads? Explain your reasoning.",
+      "reference_reasoning": "1/2. Each toss is independent; the coin has no memory of earlier tosses.",
+      "text_bn": "একটি নিরপেক্ষ মুদ্রা পরপর ৫ বার টস করে প্রতিবারই হেড (চিত) এসেছে। পরের টসে হেড আসার সম্ভাবনা কত? তোমার যুক্তি ব্যাখ্যা করো।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T2b",
+      "concept_id": "C2",
+      "type": "twist",
+      "targets": ["M1"],
+      "text_en": "A fair die has not shown a six in 20 rolls. Is a six now 'due'? What is the probability of a six on the next roll?",
+      "reference_reasoning": "1/6. Rolls are independent; nothing is 'due'.",
+      "text_bn": "একটি নিরপেক্ষ ছক্কা ২০ বার গড়ানোর পরও একবারও ৬ আসেনি। এখন কি ৬ আসার 'পালা' এসেছে? পরের বার ৬ আসার সম্ভাবনা কত?",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T2c",
+      "concept_id": "C2",
+      "type": "twist",
+      "targets": ["M7"],
+      "text_en": "A fair die is rolled once. Let A = 'the roll is 2' and B = 'the roll is 5'. A and B cannot happen together. Are A and B independent? Explain.",
+      "reference_reasoning": "No. A and B cannot both happen, so P(A and B) = 0, but P(A) x P(B) = 1/6 x 1/6 = 1/36, which is not 0. Mutually exclusive events with non-zero probabilities are dependent: if A happens, B certainly does not.",
+      "text_bn": "একটি নিরপেক্ষ ছক্কা একবার গড়ানো হলো। ধরো A = 'ফল ২' এবং B = 'ফল ৫'। A ও B একসাথে ঘটতে পারে না। A ও B কি স্বাধীন ঘটনা? ব্যাখ্যা করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "R3",
+      "concept_id": "C3",
+      "type": "recall",
+      "text_en": "A card is drawn at random from a standard deck of 52 cards. You are told it is a heart. What is the probability that it is a king?",
+      "reference_reasoning": "1/13. Given a heart, only the 13 hearts remain possible and exactly 1 of them is a king. Equivalently P(K and H) / P(H) = (1/52) / (13/52) = 1/13.",
+      "text_bn": "৫২টি তাসের একটি সাধারণ প্যাকেট থেকে এলোমেলোভাবে একটি তাস তোলা হলো। জানা গেল তাসটি হার্ট। তাসটি কিং হওয়ার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T3a",
+      "concept_id": "C3",
+      "type": "twist",
+      "targets": ["M9"],
+      "text_en": "A class has 40 students. 24 take Physics, and 8 students take both Physics and Chemistry. One student is chosen at random from the class, and you are told that this student takes Physics. What is the probability that the student also takes Chemistry?",
+      "reference_reasoning": "1/3. Knowing the student takes Physics restricts attention to the 24 Physics students, 8 of whom take Chemistry: 8/24 = 1/3. The value 8/40 = 1/5 is P(Physics and Chemistry), not the conditional probability.",
+      "text_bn": "একটি শ্রেণিতে ৪০ জন শিক্ষার্থী আছে। ২৪ জন পদার্থবিজ্ঞান নিয়েছে এবং ৮ জন পদার্থবিজ্ঞান ও রসায়ন দুটোই নিয়েছে। শ্রেণি থেকে এলোমেলোভাবে একজনকে বাছাই করা হলো এবং জানা গেল সে পদার্থবিজ্ঞান নিয়েছে। সে রসায়নও নিয়েছে — এর সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T3b",
+      "concept_id": "C3",
+      "type": "twist",
+      "targets": ["M9"],
+      "text_en": "A weather log covers 100 days. It was cloudy on 40 of them, and it rained on 30 of those cloudy days. One day is chosen at random from the log, and you are told it was cloudy. What is the probability that it rained that day?",
+      "reference_reasoning": "3/4. Knowing the day was cloudy restricts attention to the 40 cloudy days, 30 of which had rain: 30/40 = 3/4. The value 30/100 is not the conditional probability.",
+      "text_bn": "একটি আবহাওয়া-খাতায় ১০০ দিনের হিসাব আছে। এর মধ্যে ৪০ দিন মেঘলা ছিল এবং সেই মেঘলা দিনগুলোর ৩০ দিনে বৃষ্টি হয়েছিল। খাতা থেকে এলোমেলোভাবে একটি দিন বাছাই করা হলো এবং জানা গেল দিনটি মেঘলা ছিল। সেদিন বৃষ্টি হয়ে থাকার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "R4",
+      "concept_id": "C4",
+      "type": "recall",
+      "text_en": "Explain, in words, the difference between P(A|B) and P(B|A).",
+      "reference_reasoning": "P(A|B) is the probability of A given that B has occurred; P(B|A) is the probability of B given that A has occurred. They condition on different events, so they are generally different numbers. They are linked by P(A|B) x P(B) = P(B|A) x P(A).",
+      "text_bn": "P(A|B) এবং P(B|A)-এর মধ্যে পার্থক্য নিজের ভাষায় ব্যাখ্যা করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T4a",
+      "concept_id": "C4",
+      "type": "twist",
+      "targets": ["M6"],
+      "text_en": "In a school of 500 students, 100 wear glasses, 50 are in the chess club, and 40 students wear glasses and are in the chess club. A classmate says: 'Since 80% of chess club members wear glasses, 80% of students who wear glasses must be in the chess club.' Is the classmate right? What is the probability that a student who wears glasses is in the chess club?",
+      "reference_reasoning": "40/100 = 0.4 (40%). Of the 100 students who wear glasses, 40 are in the chess club. The classmate swapped P(glasses | chess club) = 40/50 = 80% with P(chess club | glasses) = 40/100 = 40%.",
+      "text_bn": "একটি স্কুলে ৫০০ জন শিক্ষার্থী আছে। তাদের ১০০ জন চশমা পরে, ৫০ জন দাবা ক্লাবের সদস্য এবং ৪০ জন চশমা পরে ও দাবা ক্লাবের সদস্যও। এক সহপাঠী বলল, 'দাবা ক্লাবের ৮০% সদস্য চশমা পরে, তাই যারা চশমা পরে তাদের ৮০%-ই দাবা ক্লাবের সদস্য।' সহপাঠীর কথা কি ঠিক? যে শিক্ষার্থী চশমা পরে, সে দাবা ক্লাবের সদস্য হওয়ার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T4b",
+      "concept_id": "C4",
+      "type": "twist",
+      "targets": ["M6"],
+      "text_en": "A zoo has 100 animals. 20 of them are birds, and all 20 birds can fly. In total, 50 animals in the zoo can fly (birds, bats and insects). A student says: 'If an animal is a bird, it surely flies, so if an animal flies, it must be a bird.' What is the probability that a randomly chosen animal that can fly is a bird?",
+      "reference_reasoning": "20/50 = 0.4 (40%). All 20 birds fly, so P(flies | bird) = 1, but 50 animals fly and only 20 of them are birds, so P(bird | flies) = 20/50. The two conditional probabilities are not the same.",
+      "text_bn": "একটি চিড়িয়াখানায় ১০০টি প্রাণী আছে। এর মধ্যে ২০টি পাখি এবং ২০টি পাখিই উড়তে পারে। মোট ৫০টি প্রাণী উড়তে পারে (পাখি, বাদুড় ও পোকামাকড় মিলিয়ে)। এক শিক্ষার্থী বলল, 'প্রাণীটি পাখি হলে তা নিশ্চিতভাবে উড়তে পারে; তাই প্রাণীটি উড়তে পারলে তা অবশ্যই পাখি।' যেসব প্রাণী উড়তে পারে তাদের মধ্য থেকে এলোমেলোভাবে একটি বাছাই করলে সেটি পাখি হওয়ার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "R5",
+      "concept_id": "C5",
+      "type": "recall",
+      "text_en": "Define conditional probability P(A|B).",
+      "reference_reasoning": "P(A|B) = P(A and B) / P(B): the probability of A given that B has happened (P(B) > 0).",
+      "text_bn": "শর্তাধীন সম্ভাবনা P(A|B)-এর সংজ্ঞা দাও।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T5a",
+      "concept_id": "C5",
+      "type": "twist",
+      "targets": ["M2", "M6"],
+      "text_en": "Imagine an AI-essay detector catches 95% of AI-written essays but also wrongly flags 5% of human-written ones. Imagine 2% of all essays are AI-written. One essay is flagged. How likely is it to be AI-written? Explain.",
+      "reference_reasoning": "About 28%. Of 1000 essays: 20 are AI-written, 19 of those flagged; 980 are human-written, 49 wrongly flagged. 19 / (19 + 49) is about 0.28.",
+      "text_bn": "ধরো, একটি AI-রচনা শনাক্তকারী সফটওয়্যার AI-লিখিত রচনার ৯৫% ধরতে পারে, কিন্তু মানুষের লেখা রচনার ৫% ভুল করে চিহ্নিত (flagged) করে। ধরো, সব রচনার ২% AI-লিখিত। একটি রচনা চিহ্নিত হয়েছে। সেটি AI-লিখিত হওয়ার সম্ভাবনা কত? ব্যাখ্যা করো।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T5b",
+      "concept_id": "C5",
+      "type": "twist",
+      "targets": ["M2", "M6"],
+      "text_en": "Imagine a rapid test catches 90% of people who have a disease and wrongly flags 10% of healthy people. Imagine 1% of people have the disease. Someone tests positive. How likely are they to have the disease?",
+      "reference_reasoning": "About 8.3%. Of 1000 people: 10 sick, 9 flagged; 990 healthy, 99 wrongly flagged. 9 / (9 + 99) = 1/12.",
+      "text_bn": "ধরো, একটি র‍্যাপিড টেস্ট রোগে আক্রান্ত ৯০% মানুষকে শনাক্ত করে, কিন্তু সুস্থ মানুষের ১০% কে ভুলভাবে পজিটিভ দেখায়। ধরো, ১% মানুষের এই রোগ আছে। একজনের টেস্ট পজিটিভ এসেছে। তার রোগ থাকার সম্ভাবনা কত?",
+      "bn_reviewed": false
+    },
+    {
+      "id": "R6",
+      "concept_id": "C6",
+      "type": "recall",
+      "text_en": "State the multiplication rule for P(A and B).",
+      "reference_reasoning": "P(A and B) = P(A) x P(B|A). For independent events, P(A) x P(B). Because P(B|A) <= 1, P(A and B) <= P(A).",
+      "text_bn": "P(A এবং B)-এর জন্য গুণন নিয়মটি (multiplication rule) লেখো।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T6a",
+      "concept_id": "C6",
+      "type": "twist",
+      "targets": ["M3"],
+      "text_en": "Ria is a strong coder, loves open source, and writes about AI ethics. Which is more likely? (a) Ria is a software engineer. (b) Ria is a software engineer and writes about AI ethics.",
+      "reference_reasoning": "(a) is at least as likely as (b). A joint event can never be more probable than one of its parts.",
+      "text_bn": "রিয়া একজন দক্ষ কোডার, ওপেন সোর্স ভালোবাসে এবং AI নৈতিকতা নিয়ে লেখে। কোনটি বেশি সম্ভাব্য? (ক) রিয়া একজন সফটওয়্যার ইঞ্জিনিয়ার। (খ) রিয়া একজন সফটওয়্যার ইঞ্জিনিয়ার এবং AI নৈতিকতা নিয়ে লেখে।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "T6b",
+      "concept_id": "C6",
+      "type": "twist",
+      "targets": ["M3"],
+      "text_en": "Which is more likely for a random student at a school? (a) They are from Chattogram. (b) They are from Chattogram and play cricket.",
+      "reference_reasoning": "(a) is at least as likely as (b). Adding a condition cannot increase the probability.",
+      "text_bn": "একটি স্কুলের এলোমেলোভাবে বাছাই করা একজন শিক্ষার্থীর ক্ষেত্রে কোনটি বেশি সম্ভাব্য? (ক) সে চট্টগ্রামের। (খ) সে চট্টগ্রামের এবং ক্রিকেট খেলে।",
+      "bn_reviewed": false
+    },
+    {
+      "id": "R7",
+      "concept_id": "C7",
+      "type": "recall",
+      "text_en": "State the law of large numbers in your own words.",
+      "reference_reasoning": "As the number of independent trials increases, the observed proportion of times an event occurs tends to get closer to its true probability. With few trials the proportion can differ a lot from the true probability.",
+      "text_bn": "বৃহৎ সংখ্যার সূত্র (law of large numbers) নিজের ভাষায় বলো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T7a",
+      "concept_id": "C7",
+      "type": "twist",
+      "targets": ["M4"],
+      "text_en": "Two hospitals serve a town. About 45 babies are born each day in the larger hospital and about 15 each day in the smaller one. Roughly 50% of all babies are boys, but the exact percentage differs from day to day. Over one year, which hospital is likely to record more days on which more than 60% of the babies born were boys? (a) the larger hospital (b) the smaller hospital (c) about the same. Explain.",
+      "reference_reasoning": "(b) The smaller hospital. Small samples vary more around 50%, so extreme days (more than 60% boys) happen more often with 15 births a day than with 45. This is a classic sample-size problem adapted from the judgment-and-decision-making literature.",
+      "text_bn": "একটি শহরে দুটি হাসপাতাল আছে। বড় হাসপাতালে প্রতিদিন গড়ে প্রায় ৪৫টি এবং ছোট হাসপাতালে প্রতিদিন গড়ে প্রায় ১৫টি শিশু জন্মায়। মোট শিশুদের প্রায় ৫০% ছেলে, তবে দিনভেদে এই শতাংশ কমবেশি হয়। এক বছরে কোন হাসপাতালে এমন দিন বেশি হওয়ার সম্ভাবনা, যেদিন জন্মানো শিশুদের ৬০%-এর বেশি ছেলে? (ক) বড় হাসপাতাল (খ) ছোট হাসপাতাল (গ) প্রায় সমান। ব্যাখ্যা করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T7b",
+      "concept_id": "C7",
+      "type": "twist",
+      "targets": ["M4"],
+      "text_en": "Asha tosses a fair coin 10 times. Bilal tosses a fair coin 1000 times. Who is more likely to end up with 70% or more heads? (a) Asha (b) Bilal (c) equally likely. Explain.",
+      "reference_reasoning": "(a) Asha. With only 10 tosses the proportion of heads varies a lot: 7 or more heads has probability 176/1024, about 17%. With 1000 tosses, 70% heads is practically impossible because the proportion stays very close to 50%.",
+      "text_bn": "আশা একটি নিরপেক্ষ মুদ্রা ১০ বার টস করে। বিলাল একটি নিরপেক্ষ মুদ্রা ১০০০ বার টস করে। কার ৭০% বা তার বেশি টসে হেড পাওয়ার সম্ভাবনা বেশি? (ক) আশা (খ) বিলাল (গ) দুজনের সমান। ব্যাখ্যা করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "R8",
+      "concept_id": "C8",
+      "type": "recall",
+      "text_en": "A fair coin is tossed twice. List all equally likely outcomes and find the probability of getting exactly one head.",
+      "reference_reasoning": "Outcomes: HH, HT, TH, TT (4 equally likely). Exactly one head: HT and TH, so the probability is 2/4 = 1/2.",
+      "text_bn": "একটি নিরপেক্ষ মুদ্রা দুইবার টস করা হলো। সব সমসম্ভব ফলাফল তালিকাভুক্ত করো এবং ঠিক একটি হেড পাওয়ার সম্ভাবনা নির্ণয় করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T8a",
+      "concept_id": "C8",
+      "type": "twist",
+      "targets": ["M5"],
+      "text_en": "Two fair dice are rolled and the two numbers are added. Is a total of 7 more likely, less likely, or equally likely compared with a total of 12? Give both probabilities.",
+      "reference_reasoning": "A total of 7 is more likely than 12. There are 36 equally likely (die 1, die 2) pairs. Total 7: (1,6),(2,5),(3,4),(4,3),(5,2),(6,1) = 6 pairs, so 6/36 = 1/6. Total 12: only (6,6), so 1/36.",
+      "text_bn": "দুটি নিরপেক্ষ ছক্কা গড়িয়ে সংখ্যা দুটি যোগ করা হলো। যোগফল ১২ হওয়ার চেয়ে যোগফল ৭ হওয়া কি বেশি সম্ভাব্য, কম সম্ভাব্য, নাকি সমান সম্ভাব্য? দুটি সম্ভাবনাই নির্ণয় করো।",
+      "bn_reviewed": false,
+      "origin": "added"
+    },
+    {
+      "id": "T8b",
+      "concept_id": "C8",
+      "type": "twist",
+      "targets": ["M5"],
+      "text_en": "Tara rolls two fair dice and adds the numbers. She says: 'The total can be any of 11 values, from 2 to 12, so each total has probability 1/11.' Is she right? What is the probability that the total is 5?",
+      "reference_reasoning": "No. The 36 (die 1, die 2) pairs are equally likely, but the totals are not. Total 5: (1,4),(2,3),(3,2),(4,1) = 4 pairs, so 4/36 = 1/9.",
+      "text_bn": "তারা দুটি নিরপেক্ষ ছক্কা গড়িয়ে সংখ্যা দুটি যোগ করে। সে বলল, 'যোগফল ২ থেকে ১২ পর্যন্ত ১১টি মানের যেকোনোটি হতে পারে, তাই প্রতিটি যোগফলের সম্ভাবনা ১/১১।' সে কি ঠিক? যোগফল ৫ হওয়ার সম্ভাবনা কত?",
+      "bn_reviewed": false,
+      "origin": "added"
+    }
+  ]
+}

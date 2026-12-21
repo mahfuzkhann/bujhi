@@ -1,0 +1,13 @@
+# Never bake secrets or local clutter into the image.
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.vscode/
+tests/
+eval/
+pilot/
+README.md
