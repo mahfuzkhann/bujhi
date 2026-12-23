@@ -2,10 +2,12 @@
  *
  * All session state lives in the `state` object below, i.e. in browser memory only.
  * Refreshing or closing the tab resets it. Nothing is written to localStorage,
- * sessionStorage or cookies.
+ * sessionStorage or cookies, and no inline styles or inline scripts are used.
  *
  * The verdict and the confidence sentence come from the BACKEND (Python code);
  * this file only displays them.
+ *
+ * Screens: home -> pick -> recall -> twist -> result (hints, re-test) -> progress
  */
 (function () {
   "use strict";
@@ -17,7 +19,9 @@
   const DEMO_CONCEPT_ID = "C5";
   const DEMO_TWIST_ID = "T5a";
   const VERDICT_ICON = { understood: "✓", memorized_maybe: "?", foundation_gap: "!" };
+  const STATE_ICON = window.BujhiMap.icons;
   const NOT_A_REAL_MISCONCEPTION = ["none", "other"];
+  const RESULT_DISCLOSURES = ["why", "misc", "answers", "disagree"];
   const REQUEST_TIMEOUT_MS = 60000;
 
   const state = {
@@ -28,7 +32,7 @@
 
     ui: "en",              // interface language: en | bn
     answerLang: "en",      // answer language: en | bn | banglish
-    screen: "start",       // start | recall | twist | result | retest | summary
+    screen: "home",        // home | pick | recall | twist | result | retest | progress
     demoMode: false,
 
     conceptId: null,
@@ -51,13 +55,15 @@
     isRetest: false,
 
     hints: null,
-    hintsShown: 0,
+    hintIndex: 0,
     hintsLoading: false,
     hintNotice: null,
     hintSource: null,
 
     attempts: [],          // every result shown this session
     seenTwistIds: [],
+    progressTab: "summary",
+    open: {},              // which <details> are open, so re-rendering does not close them
 
     busy: false,
     error: null,
@@ -110,6 +116,10 @@
   function sampleById(id) { return state.demo.find(function (s) { return s.id === id; }); }
   function sampleLabel(sample) { return state.ui === "bn" ? sample.label_bn : sample.label_en; }
   function verdictLabel(v) { return t("verdict." + v); }
+  function nextTwistId(conceptId) {
+    const next = questionsFor(conceptId, "twist").find(function (q) { return state.seenTwistIds.indexOf(q.id) === -1; });
+    return next ? next.id : null;
+  }
 
   async function api(path, body) {
     const controller = new AbortController();
@@ -140,17 +150,54 @@
     }
   }
 
-  // ------------------------------------------------------------------- shell
+  async function refreshUsage() {
+    try { state.usage = await api("/api/usage"); } catch (ignore) { /* keep the last known value */ }
+  }
+
+  /** Latest result per concept, from the student's own (counted) attempts. */
+  function conceptStates() {
+    const states = {};
+    state.attempts.forEach(function (a) { if (a.counts) states[a.conceptId] = a.verdict; });
+    return states;
+  }
+
+  // ----------------------------------------------------------------- shared UI
+  function button(label, onclick, kind, extra) {
+    const props = { type: "button", "class": "btn btn-" + kind + (extra && extra["class"] ? " " + extra["class"] : ""), onclick: onclick };
+    if (extra && extra.id) props.id = extra.id;
+    if (extra && extra.disabled) props.disabled = true;
+    return h("button", props, label);
+  }
+
+  function disclosure(key, title, body) {
+    const node = h("details", { "class": "disclosure", open: !!state.open[key] },
+      h("summary", null, title), h("div", { "class": "disclosure-body" }, body));
+    node.addEventListener("toggle", function () { state.open[key] = node.open; });
+    return node;
+  }
+
+  function progressBar(step) {
+    const names = ["recall", "twist", "result"];
+    const bar = h("div", { "class": "progress-bar", role: "img", "aria-label": t("step.label", { n: step, name: t("step." + names[step - 1]) }) });
+    [1, 2, 3].forEach(function (n) { bar.append(h("span", { "class": n <= step ? "on" : false })); });
+    return bar;
+  }
+
+  function errorLine() {
+    return state.error ? h("p", { "class": "error", role: "alert", id: "form-error", tabindex: "-1" }, state.error) : null;
+  }
+
+  function usageWarning() {
+    return state.usage && state.usage.remaining === 0 ? h("p", { "class": "note", role: "status" }, t("usage.warn")) : null;
+  }
+
   function langToggle() {
-    const group = h("div", { "class": "seg", role: "group", "aria-label": t("ui.label") });
+    const group = h("div", { "class": "seg", role: "group", "aria-label": t("lang.label") });
     [["en", "EN"], ["bn", "বাংলা"]].forEach(function (pair) {
       const code = pair[0];
       group.append(h("button", {
-        type: "button",
-        id: "ui-lang-" + code,
-        "class": "seg-btn" + (state.ui === code ? " is-active" : ""),
-        "aria-pressed": String(state.ui === code),
-        lang: langAttr(code),
+        type: "button", id: "ui-lang-" + code, "class": "seg-btn",
+        "aria-pressed": String(state.ui === code), lang: langAttr(code),
         onclick: function () { state.ui = code; state.pendingFocus = "ui-lang-" + code; render(); }
       }, pair[1]));
     });
@@ -158,117 +205,116 @@
   }
 
   function renderShell() {
-    document.getElementById("tagline").textContent = t("tagline");
-    const slot = document.getElementById("header-lang");
-    slot.replaceChildren();
-    if (state.screen !== "start") slot.append(langToggle());
-    document.getElementById("site-footer").replaceChildren(
-      h("p", null, t("footer.note")),
-      h("p", null, t("footer.bn"))
+    document.getElementById("logo-home").setAttribute("aria-label", t("nav.home"));
+    const actions = document.getElementById("topbar-actions");
+    actions.replaceChildren();
+    if (state.content && state.attempts.length && state.screen !== "progress") {
+      actions.append(button(t("nav.progress"), function () { go("progress"); }, "text", { id: "nav-progress", "class": "btn-sm" }));
+    }
+    actions.append(langToggle());
+
+    const about = h("details", { open: !!state.open.about },
+      h("summary", null, t("about.summary")),
+      h("p", null, t("about.privacy")), h("p", null, t("about.indicator")), h("p", null, t("about.draft")));
+    about.addEventListener("toggle", function () { state.open.about = about.open; });
+    document.getElementById("site-footer").replaceChildren(about);
+    appRoot.classList.toggle("is-wide", state.screen === "progress");
+  }
+
+  // ------------------------------------------------------------------- screens
+  function renderHome() {
+    return h("section", { "class": "home" },
+      h("p", { "class": "eyebrow" }, t("tagline")),
+      h("h1", { "class": "display", "data-autofocus": true, tabindex: "-1" }, t("home.headline")),
+      h("p", { "class": "lede" }, t("home.lede")),
+      h("div", { "class": "home-actions" },
+        button(t("home.start"), function () { go("pick"); }, "primary", { id: "start-learning", "class": "btn-lg" }),
+        button(t("home.demo"), startJudgeDemo, "text", { id: "judge-demo" }))
     );
   }
 
-  function stepper(current) {
-    const names = ["recall", "twist", "result"];
-    const label = t("step.label", { n: current, name: t("step." + names[current - 1]) });
-    return h("ol", { "class": "stepper", "aria-label": label },
-      names.map(function (name, i) {
-        const n = i + 1;
-        return h("li", {
-          "class": n < current ? "is-done" : n === current ? "is-current" : "",
-          "aria-current": n === current ? "step" : false
-        }, n + ". " + t("step." + name));
-      })
-    );
-  }
+  function renderPick() {
+    const stateByConcept = conceptStates();
+    const concepts = h("div", { "class": "choice-list" }, state.content.concepts.map(function (c) {
+      const known = stateByConcept[c.id];
+      return h("label", { "class": "choice" },
+        h("input", { type: "radio", name: "concept", value: c.id, checked: state.conceptId === c.id, onchange: function () { state.conceptId = c.id; } }),
+        h("span", { "class": "choice-body" },
+          h("span", { "class": "choice-name" }, conceptName(c)),
+          known ? h("span", { "class": "choice-meta" }, STATE_ICON[known] + " " + t("state." + known)) : null));
+    }));
 
-  /** One line telling the student how many live AI answers the demo still has. */
-  function usageNote() {
-    const usage = state.usage;
-    if (!usage) return null;
-    return h("p", { "class": "note", id: "usage-note" },
-      usage.remaining > 0 ? t("usage.left", { remaining: usage.remaining, limit: usage.limit }) : t("usage.none"));
-  }
+    const languages = h("div", { "class": "seg-radio" }, ["en", "bn", "banglish"].map(function (code) {
+      return h("label", null,
+        h("input", { type: "radio", name: "answer-lang", value: code, checked: state.answerLang === code, onchange: function () { state.answerLang = code; } }),
+        h("span", null, t("pick.lang." + code)));
+    }));
 
-  async function refreshUsage() {
-    try { state.usage = await api("/api/usage"); } catch (ignore) { /* the note simply stays as it was */ }
-  }
+    const usage = state.usage
+      ? h("p", { "class": "note", id: "usage-note" },
+          state.usage.remaining > 0 ? t("pick.usage", { remaining: state.usage.remaining, limit: state.usage.limit }) : t("pick.usageNone"))
+      : null;
 
-  function errorLine() {
-    return state.error ? h("p", { "class": "error", role: "alert", id: "form-error", tabindex: "-1" }, state.error) : null;
-  }
-
-  // ------------------------------------------------------------------ screens
-  function renderStart() {
-    const content = state.content;
-
-    const conceptSelect = h("select", {
-      id: "concept-select",
-      onchange: function (event) { state.conceptId = event.target.value; }
-    }, content.concepts.map(function (c) { return h("option", { value: c.id }, conceptName(c)); }));
-    conceptSelect.value = state.conceptId;
-
-    const langRadios = ["en", "bn", "banglish"].map(function (code) {
-      return h("label", { "class": "radio" },
-        h("input", {
-          type: "radio", name: "answer-lang", value: code, checked: state.answerLang === code,
-          onchange: function () { state.answerLang = code; }
-        }),
-        h("span", null, t("answerLang." + code))
-      );
-    });
-
-    return h("div", { "class": "stack" },
-      h("div", { "class": "demo-hero" },
-        h("button", { type: "button", id: "judge-demo", "class": "btn btn-primary btn-large", onclick: startJudgeDemo }, t("demo.button")),
-        h("p", { "class": "muted" }, t("demo.sub"))
-      ),
-      h("section", { "class": "card" },
-        h("h1", { "class": "screen-title", tabindex: "-1" }, t("start.heading")),
-        h("p", null, t("start.problem")),
-        h("h2", { "class": "small-title" }, t("how.title")),
-        h("ol", { "class": "how-list" }, h("li", null, t("how.1")), h("li", null, t("how.2")), h("li", null, t("how.3"))),
-        h("p", { "class": "note" }, t("how.caution"))
-      ),
-      h("section", { "class": "card" },
-        h("div", { "class": "field" }, h("label", { "for": "concept-select" }, t("concept.label")), conceptSelect),
-        h("fieldset", { "class": "field" },
-          h("legend", null, t("answerLang.label")),
-          h("div", { "class": "radio-group" }, langRadios),
-          h("p", { "class": "note", style: "margin-top:.5rem" }, t("answerLang.banglishNote")),
-          h("p", { "class": "note" }, t("answerLang.separate"))
-        ),
-        h("fieldset", { "class": "field" }, h("legend", null, t("ui.label")), langToggle()),
-        h("button", { type: "button", id: "start-btn", "class": "btn btn-primary btn-large", onclick: function () { beginSession(false); } }, t("start.button")),
-        h("p", { "class": "note", style: "margin-top:.8rem" }, t("privacy")),
-        usageNote(),
-        state.attempts.length
-          ? h("button", { type: "button", "class": "btn btn-quiet", onclick: function () { go("summary"); } }, t("summary.open"))
-          : null
-      )
+    return h("div", { "class": "flow" },
+      h("h1", { "class": "screen-title", "data-autofocus": true, tabindex: "-1" }, t("pick.title")),
+      h("fieldset", { "class": "fieldset" }, h("legend", { "class": "sr-only" }, t("pick.title")), concepts),
+      h("fieldset", { "class": "fieldset" },
+        h("legend", null, t("pick.answerLang")), languages,
+        h("p", { "class": "note", id: "banglish-note" }, t("pick.banglishNote"))),
+      h("div", { "class": "actions" },
+        button(t("btn.continue"), function () { beginSession(false); }, "primary", { id: "pick-continue", "class": "btn-lg btn-block-mobile" }),
+        button(t("btn.back"), function () { go("home"); }, "text")),
+      usage
     );
   }
 
   function answerField(id, value, onInput) {
     const max = state.content.max_answer_chars;
-    const counter = h("span", { "class": "counter", id: id + "-count" }, t("answer.count", { n: value.length, max: max }));
+    const counter = h("span", { "class": "counter" + (value.length >= max * 0.8 ? "" : " is-quiet"), id: id + "-count" }, t("answer.count", { n: value.length, max: max }));
     const area = h("textarea", {
       id: id, rows: "6", maxlength: String(max), lang: langAttr(state.answerLang),
-      "aria-describedby": id + "-count", value: value
+      placeholder: t("answer.hint"), "aria-describedby": id + "-count", value: value
     });
     area.addEventListener("input", function () {
       onInput(area.value);
       counter.textContent = t("answer.count", { n: area.value.length, max: max });
+      counter.classList.toggle("is-quiet", area.value.length < max * 0.8);
     });
     return h("div", { "class": "field" }, h("label", { "for": id }, t("answer.label")), area, counter);
   }
 
-  function questionBlock(question) {
-    const concept = conceptById(question.concept_id);
-    return [
-      h("span", { "class": "chip" }, t("concept.chip", { name: conceptName(concept) })),
-      h("p", { "class": "question", lang: langAttr(state.answerLang) }, questionText(question))
-    ];
+  function confidenceControl(kind) {
+    const valueKey = kind === "retest" ? "retestConfidence" : "confidence";
+    const touchedKey = kind === "retest" ? "retestTouched" : "confidenceTouched";
+    const id = "confidence-" + kind;
+    const readout = h("output", { id: id + "-out", "class": "readout", "for": id });
+    const input = h("input", {
+      type: "range", id: id, min: "1", max: "5", step: "1", value: String(state[valueKey]),
+      "aria-labelledby": id + "-legend", "aria-describedby": id + "-help " + id + "-out", disabled: state.busy
+    });
+    function update() {
+      const v = Number(input.value);
+      const touched = state[touchedKey];
+      readout.textContent = touched ? I18N.num(v) + "/" + I18N.num(5) + " · " + t("confidence." + v) : t("confidence.unset");
+      readout.classList.toggle("is-unset", !touched);
+      input.classList.toggle("is-unset", !touched);
+      input.setAttribute("aria-valuetext", touched ? I18N.num(v) + " / " + I18N.num(5) + ", " + t("confidence." + v) : t("confidence.unset"));
+    }
+    function touch() { state[valueKey] = Number(input.value); state[touchedKey] = true; update(); }
+    input.addEventListener("input", touch);
+    input.addEventListener("change", touch);
+    input.addEventListener("pointerdown", touch);
+    update();
+
+    return h("fieldset", { "class": "fieldset confidence" },
+      h("legend", { id: id + "-legend" }, t("confidence.label")),
+      h("p", { "class": "note", id: id + "-help" }, t("confidence.help")),
+      h("div", { "class": "slider-wrap" },
+        input,
+        h("div", { "class": "ticks", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map(function (n) { return h("span", null, I18N.num(n)); })),
+        h("div", { "class": "ends", "aria-hidden": "true" }, h("span", null, I18N.num(1) + " = " + t("confidence.1")), h("span", null, I18N.num(5) + " = " + t("confidence.5")))),
+      readout
+    );
   }
 
   function validateAnswer(text) {
@@ -280,197 +326,171 @@
 
   function renderDemoBar() {
     const samples = state.demo.filter(function (s) { return s.concept_id === DEMO_CONCEPT_ID && s.twist_question_id === DEMO_TWIST_ID; });
-    return h("section", { "class": "demo-bar" },
-      h("h2", null, t("demo.bar.title")),
-      h("p", null, samples.length ? t("demo.bar.body") : t("demo.unavailable")),
+    return h("div", { "class": "demo-bar" },
+      h("p", null, samples.length ? t("demo.label") : t("demo.unavailable")),
       samples.length
-        ? h("div", { "class": "btn-row", style: "margin-top:0" }, samples.map(function (sample) {
-            return h("button", { type: "button", "class": "btn", id: "sample-" + sample.id, onclick: function () { loadSample(sample, false); } },
-              t("demo.sample.btn", { label: sampleLabel(sample) }));
+        ? h("div", { "class": "actions-row" }, samples.map(function (sample) {
+            return button(t("demo.sample", { label: sampleLabel(sample) }), function () { loadSample(sample, false); }, "secondary", { id: "sample-" + sample.id, "class": "btn-sm" });
           }))
         : null
     );
   }
 
-  function renderRecall() {
-    const question = questionById(state.recallQuestionId);
-    return h("div", { "class": "stack" },
-      stepper(1),
-      state.demoMode ? renderDemoBar() : null,
-      h("section", { "class": "card" },
-        h("h2", { "class": "screen-title", tabindex: "-1" }, t("recall.heading")),
-        questionBlock(question),
-        h("p", { "class": "note" }, t("recall.help")),
-        answerField("recall-answer", state.recallAnswer, function (v) { state.recallAnswer = v; state.sampleId = null; }),
-        errorLine(),
-        h("div", { "class": "btn-row" },
-          h("button", { type: "button", "class": "btn btn-quiet", onclick: function () { go("start"); } }, t("btn.back")),
-          h("button", { type: "button", id: "recall-continue", "class": "btn btn-primary", onclick: submitRecall }, t("btn.continue"))
-        )
-      )
+  /** Shared layout of the three question screens (recall, twist, re-test). */
+  function questionScreen(o) {
+    const concept = conceptById(o.question.concept_id);
+    return h("div", { "class": "flow" },
+      progressBar(o.step),
+      o.demoBar ? renderDemoBar() : null,
+      h("div", null,
+        h("p", { "class": "overline" }, conceptName(concept) + (o.tag ? " · " + o.tag : "")),
+        h("h1", { "class": "question", "data-autofocus": true, tabindex: "-1", lang: langAttr(state.answerLang) }, questionText(o.question))),
+      o.extra || null,
+      answerField(o.fieldId, o.value, o.onInput),
+      o.confidence ? confidenceControl(o.confidence) : null,
+      o.confidence ? usageWarning() : null,
+      errorLine(),
+      state.busy ? h("p", { "class": "muted", role: "status" }, t("status.judging")) : null,
+      h("div", { "class": "actions" },
+        button(o.submitLabel, o.onSubmit, "primary", { id: o.submitId, "class": "btn-lg btn-block-mobile", disabled: state.busy }),
+        button(t("btn.back"), o.onBack, "text", { disabled: state.busy })),
+      o.confidence ? h("p", { "class": "note" }, t("privacy.inline")) : null
     );
   }
 
-  function confidenceControl(kind) {
-    const valueKey = kind === "retest" ? "retestConfidence" : "confidence";
-    const touchedKey = kind === "retest" ? "retestTouched" : "confidenceTouched";
-    const id = "confidence-" + kind;
-    const readout = h("output", { id: id + "-out", "class": "conf-readout", "for": id, "aria-live": "polite" });
-    const input = h("input", {
-      type: "range", id: id, min: "1", max: "5", step: "1", value: String(state[valueKey]),
-      "aria-describedby": id + "-help", disabled: state.busy
+  function renderRecall() {
+    return questionScreen({
+      step: 1, question: questionById(state.recallQuestionId), demoBar: state.demoMode,
+      fieldId: "recall-answer", value: state.recallAnswer,
+      onInput: function (v) { state.recallAnswer = v; state.sampleId = null; },
+      submitLabel: t("btn.continue"), submitId: "recall-continue", onSubmit: submitRecall,
+      onBack: function () { go(state.demoMode ? "home" : "pick"); }
     });
-    function update() {
-      const v = Number(input.value);
-      const touched = state[touchedKey];
-      readout.textContent = touched ? v + "/5 · " + t("confidence." + v) : t("confidence.unset");
-      input.setAttribute("aria-valuetext", touched ? v + " / 5, " + t("confidence." + v) : t("confidence.unset"));
-    }
-    function touch() { state[valueKey] = Number(input.value); state[touchedKey] = true; update(); }
-    input.addEventListener("input", touch);
-    input.addEventListener("change", touch);
-    input.addEventListener("pointerdown", touch);
-    update();
-
-    return h("div", { "class": "conf-box" },
-      h("h3", { id: id + "-label" }, t("confidence.label")),
-      h("p", { "class": "note", id: id + "-help" }, t("confidence.help")),
-      input,
-      h("div", { "class": "conf-scale", "aria-hidden": "true" }, [1, 2, 3, 4, 5].map(function (n) { return h("span", null, String(n)); })),
-      h("div", { "class": "conf-ends", "aria-hidden": "true" }, h("span", null, "1 = " + t("confidence.1")), h("span", null, "5 = " + t("confidence.5"))),
-      readout
-    );
   }
 
   function renderTwist() {
-    const question = questionById(state.twistQuestionId);
-    return h("div", { "class": "stack" },
-      stepper(2),
-      h("section", { "class": "card" },
-        h("h2", { "class": "screen-title", tabindex: "-1" }, t("twist.heading")),
-        questionBlock(question),
-        h("p", { "class": "note" }, t("twist.help")),
-        answerField("twist-answer", state.twistAnswer, function (v) { state.twistAnswer = v; state.sampleId = null; }),
-        confidenceControl("main"),
-        usageNote(),
-        errorLine(),
-        state.busy ? h("p", { "class": "muted", role: "status" }, t("status.judging")) : null,
-        h("div", { "class": "btn-row" },
-          h("button", { type: "button", "class": "btn btn-quiet", disabled: state.busy, onclick: function () { go("recall"); } }, t("btn.back")),
-          h("button", { type: "button", id: "get-result", "class": "btn btn-primary", disabled: state.busy, onclick: function () { submitDiagnosis(false); } }, t("btn.diagnose"))
-        )
-      )
-    );
+    return questionScreen({
+      step: 2, question: questionById(state.twistQuestionId), tag: t("twist.over"),
+      fieldId: "twist-answer", value: state.twistAnswer,
+      onInput: function (v) { state.twistAnswer = v; state.sampleId = null; },
+      confidence: "main",
+      submitLabel: t("btn.submit"), submitId: "get-result", onSubmit: function () { submitDiagnosis(false); },
+      onBack: function () { go("recall"); }
+    });
   }
 
   function renderRetest() {
-    const question = questionById(state.retestId);
     const savedRetest = state.sampleId
       ? state.demo.find(function (s) { return s.concept_id === state.conceptId && s.twist_question_id === state.retestId; })
       : null;
-    return h("div", { "class": "stack" },
-      stepper(2),
-      h("section", { "class": "card" },
-        h("h2", { "class": "screen-title", tabindex: "-1" }, t("retest.heading")),
-        questionBlock(question),
-        h("p", { "class": "note" }, t("retest.help")),
-        savedRetest
-          ? h("p", null, h("button", { type: "button", id: "load-retest-sample", "class": "btn", onclick: function () { loadSample(savedRetest, true); } }, t("retest.loadSample")))
-          : null,
-        answerField("retest-answer", state.retestAnswer, function (v) { state.retestAnswer = v; state.sampleId = null; }),
-        confidenceControl("retest"),
-        errorLine(),
-        state.busy ? h("p", { "class": "muted", role: "status" }, t("status.judging")) : null,
-        h("div", { "class": "btn-row" },
-          h("button", { type: "button", "class": "btn btn-quiet", disabled: state.busy, onclick: function () { go("result"); } }, t("btn.back")),
-          h("button", { type: "button", id: "get-retest-result", "class": "btn btn-primary", disabled: state.busy, onclick: function () { submitDiagnosis(true); } }, t("btn.diagnose"))
-        )
-      )
-    );
+    return questionScreen({
+      step: 2, question: questionById(state.retestId), tag: t("retest.over"),
+      extra: savedRetest ? button(t("retest.loadSample"), function () { loadSample(savedRetest, true); }, "secondary", { id: "load-retest-sample", "class": "btn-sm" }) : null,
+      fieldId: "retest-answer", value: state.retestAnswer,
+      onInput: function (v) { state.retestAnswer = v; state.sampleId = null; },
+      confidence: "retest",
+      submitLabel: t("btn.submit"), submitId: "get-retest-result", onSubmit: function () { submitDiagnosis(true); },
+      onBack: function () { go("result"); }
+    });
   }
 
-  function sourceBanner(result, attempt) {
-    if (result.source === "live") {
-      return h("p", { "class": "chip" }, t("badge.live"));
-    }
+  // -------------------------------------------------------------------- result
+  function provenanceRibbon(result, attempt) {
     if (attempt.source === "sample") {
       const sample = sampleById(attempt.sampleId);
-      return h("div", { "class": "banner banner-info" },
-        h("strong", null, t("sample.title")),
-        t("sample.note", { label: sample ? sampleLabel(sample) : "" })
-      );
+      return h("div", { "class": "ribbon", role: "note" },
+        h("strong", null, t("result.over.sample")),
+        t("ribbon.sample", { label: sample ? sampleLabel(sample) : "" }));
     }
-    // Live AI failed and the server sent a saved example instead.
     const example = result.example;
-    return h("div", { "class": "banner banner-warn", role: "alert" },
-      h("strong", null, result.notice || ""),
-      state.ui === "bn" ? h("span", { lang: "bn" }, t(result.fallback_reason === "limit_reached" ? "fallback.limit.bn" : "fallback.bn")) : null,
-      example
-        ? h("div", { "class": "example-box" },
-            h("strong", null, t("fallback.exampleTitle")),
-            h("span", null, t("fallback.exampleBody")),
-            h("em", { lang: langAttr(example.answer_language) }, "“" + example.twist_answer + "”"))
-        : null
-    );
+    return h("div", { "class": "ribbon", role: "note" },
+      h("strong", null, result.notice || t("result.over.fallback")),
+      state.ui === "bn" ? h("p", { lang: "bn" }, t(result.fallback_reason === "limit_reached" ? "fallback.limit.bn" : "fallback.bn")) : null,
+      example ? h("p", null, t("ribbon.fallback")) : null,
+      example ? h("p", { "class": "quote", lang: langAttr(example.answer_language) }, "“" + example.twist_answer + "”") : null);
   }
 
-  function verdictBadge(verdict) {
-    return h("div", { "class": "verdict verdict-" + verdict },
-      h("span", { "class": "verdict-icon", "aria-hidden": "true" }, VERDICT_ICON[verdict]),
-      h("div", null,
-        h("p", { "class": "verdict-label" }, verdictLabel(verdict)),
-        h("p", { "class": "verdict-desc" }, t("verdict." + verdict + ".desc"))
-      )
-    );
-  }
-
-  function comparisonCard() {
+  function comparison() {
     const first = state.initialAttempt;
     const second = state.currentAttempt;
     if (!first || !second || !second.counts) return null;
-    function judged(ok) {
-      return h("span", { "class": "tag " + (ok ? "tag-yes" : "tag-no") }, (ok ? "✓ " : "✗ ") + t(ok ? "compare.correct" : "compare.notCorrect"));
+    function pill(label, ok) {
+      return h("span", { "class": "pill " + (ok ? "yes" : "no") },
+        h("span", { "aria-hidden": "true" }, ok ? "✓" : "✗"), label + ": ", h("b", null, t(ok ? "compare.correct" : "compare.notCorrect")));
     }
     const messageKey = first.twist_correct
       ? (second.twist_correct ? "compare.stayCorrect" : "compare.worse")
       : (second.twist_correct ? "compare.improved" : "compare.stayWrong");
-    return h("section", { "class": "card" },
-      h("h3", null, t("compare.title")),
-      h("table", { "class": "compare" },
-        h("tbody", null,
-          h("tr", null, h("th", { scope: "row" }, t("compare.recall")), h("td", null, judged(first.recall_correct))),
-          h("tr", null, h("th", { scope: "row" }, t("compare.twist1")), h("td", null, judged(first.twist_correct))),
-          h("tr", null, h("th", { scope: "row" }, t("compare.twist2")), h("td", null, judged(second.twist_correct)))
-        )
-      ),
-      h("p", null, t(messageKey))
-    );
+    return h("div", null,
+      h("p", { "class": "overline" }, t("compare.title")),
+      h("div", { "class": "compare" },
+        pill(t("compare.recall"), first.recall_correct), pill(t("compare.first"), first.twist_correct), pill(t("compare.new"), second.twist_correct)),
+      h("p", { "class": "note" }, t(messageKey)));
   }
 
-  function hintsBlock() {
-    if (state.hintsLoading) return h("div", { "class": "hints", role: "status" }, h("p", { "class": "muted" }, t("hints.loading")));
-    if (!state.hints) return null;
+  function hintPanel(result) {
     const total = state.hints.length;
-    const shown = state.hints.slice(0, state.hintsShown);
-    const hintLang = state.result.example ? state.result.example.answer_language : state.answerLang;
-    const allShown = state.hintsShown >= total;
+    const index = state.hintIndex;
+    const isLast = index >= total - 1;
+    const hintLang = langAttr(result.example ? result.example.answer_language : state.answerLang);
+    const actions = h("div", { "class": "actions" });
+    if (!isLast) actions.append(button(t("hints.next"), nextHint, "primary", { id: "next-hint", "class": "btn-block-mobile" }));
+    else if (state.retestId || nextTwistId(state.conceptId)) actions.append(button(t("hints.newQuestion"), startRetest, "primary", { id: "start-retest", "class": "btn-block-mobile" }));
+    else actions.append(h("p", { "class": "note" }, t("retest.none")));
+    if (index > 0) actions.append(button(t("hints.prev"), prevHint, "text", { id: "prev-hint" }));
 
-    return h("div", { "class": "hints", id: "hints" },
-      state.hintSource !== "live" ? h("p", { "class": "note" }, state.hintNotice || t("hints.noteSaved")) : null,
-      shown.map(function (text, i) {
-        return h("div", { "class": "hint" },
-          h("p", { "class": "hint-label", id: "hint-" + (i + 1), tabindex: "-1" }, t("hints.title", { n: i + 1, total: total })),
-          h("p", { lang: langAttr(hintLang), style: "margin:0" }, text)
-        );
-      }),
-      allShown
-        ? h("div", null,
-            h("p", { "class": "note" }, t("hints.done")),
-            state.retestId
-              ? h("button", { type: "button", id: "start-retest", "class": "btn btn-primary", onclick: startRetest }, t("retest.button"))
-              : h("p", { "class": "note" }, t("retest.none")))
-        : h("button", { type: "button", id: "next-hint", "class": "btn", onclick: nextHint }, t("hints.next"))
-    );
+    return h("div", { "class": "flow-tight" },
+      h("div", { "class": "hint", role: "group", "aria-labelledby": "hint-label" },
+        h("p", { "class": "overline", id: "hint-label", tabindex: "-1" }, t("hints.label", { n: index + 1, total: total })),
+        h("p", { "class": "hint-text", lang: hintLang }, state.hints[index])),
+      state.hintSource !== "live" ? h("p", { "class": "note" }, state.hintNotice || t("hints.saved")) : null,
+      actions);
+  }
+
+  function nextStep(result) {
+    if (state.isRetest) {
+      return h("div", { "class": "actions" },
+        button(t("next.progress"), function () { go("progress"); }, "primary", { id: "view-progress", "class": "btn-block-mobile" }),
+        button(t("next.concept"), function () { go("pick"); }, "text"));
+    }
+    if (state.hintsLoading) return h("p", { "class": "muted", role: "status" }, t("hints.loading"));
+    if (state.hints) return hintPanel(result);
+    if (result.verdict === "understood") {
+      return h("div", { "class": "actions" },
+        button(t("next.another"), startRetest, "primary", { id: "try-another", "class": "btn-block-mobile" }),
+        button(t("hints.get"), requestHints, "text", { id: "show-hints" }));
+    }
+    return h("div", { "class": "actions" }, button(t("hints.get"), requestHints, "primary", { id: "show-hints", "class": "btn-block-mobile" }));
+  }
+
+  function answersDisclosure(result, attempt) {
+    let recall;
+    let twist;
+    let title = t("answers.title");
+    if (attempt.source === "fallback" && result.example) {
+      recall = result.example.recall_answer;
+      twist = result.example.twist_answer;
+      title = t("answers.titleSample");
+    } else {
+      recall = state.recallAnswer;
+      twist = state.isRetest ? state.retestAnswer : state.twistAnswer;
+      if (attempt.source === "sample") title = t("answers.titleSample");
+    }
+    const lang = langAttr(result.example ? result.example.answer_language : state.answerLang);
+    return disclosure("answers", title, [
+      h("div", { "class": "answer-block" }, h("span", { "class": "overline" }, t("answers.recall")), h("p", { lang: lang }, recall)),
+      h("div", { "class": "answer-block" }, h("span", { "class": "overline" }, t("answers.twist")), h("p", { lang: lang }, twist))
+    ]);
+  }
+
+  function disagreeDisclosure(attempt) {
+    if (attempt.source === "fallback") return null; // not the student's own result, nothing to disagree with
+    return disclosure("disagree", t("disagree.title"), attempt.disagree
+      ? [h("p", { role: "status", id: "disagree-note", tabindex: "-1" }, t("disagree.recorded")),
+         button(t("disagree.undo"), function () { attempt.disagree = false; state.open.disagree = true; render(); }, "text", { "class": "btn-sm" })]
+      : [button(t("disagree.button"), function () {
+           attempt.disagree = true; state.open.disagree = true; state.pendingFocus = "disagree-note"; render();
+         }, "secondary", { id: "disagree", "class": "btn-sm" })]);
   }
 
   function renderResult() {
@@ -478,169 +498,161 @@
     const attempt = state.currentAttempt;
     const isLive = result.source === "live";
     const textLang = langAttr(result.example ? result.example.answer_language : state.answerLang);
+    const concept = conceptById(attempt.conceptId);
+    // Saved examples already say what they are in the ribbon above, so the label is not repeated here.
+    const overKey = !isLive ? null : (state.isRetest ? "result.over.retest" : "result.over.live");
 
-    const resultCard = h("section", { "class": "card result-card", "aria-live": "polite" },
-      h("h2", { "class": "screen-title", tabindex: "-1" }, state.isRetest ? t("result.retestHeading") : t("result.heading")),
-      sourceBanner(result, attempt),
-      verdictBadge(result.verdict),
-      h("div", { "class": "why-box" },
-        h("h3", null, t("why.title")),
-        h("p", { lang: textLang }, result.why),
-        result.confidence_sentence ? h("p", { "class": "conf-sentence", lang: textLang }, result.confidence_sentence) : null
-      ),
-      result.misconception
-        ? h("p", null, h("strong", null, t("misconception.title") + ": "), state.ui === "bn" ? result.misconception.name_bn : result.misconception.name)
-        : null,
-      result.evidence
-        ? h("div", null,
-            h("p", { "class": "section-label" }, h("strong", null, isLive ? t("evidence.title") : t("evidence.titleSample"))),
-            h("blockquote", { "class": "evidence", lang: textLang }, "“" + result.evidence + "”"))
-        : null,
-      h("h3", { "class": "section-label" }, t("feedback.title")),
-      h("p", { lang: textLang }, result.explanation),
-      h("p", { "class": "note" }, t("result.limits")),
-      renderDisagree(attempt),
-      h("div", { "class": "btn-row" },
-        (!state.isRetest && !state.hints && !state.hintsLoading)
-          ? h("button", { type: "button", id: "show-hints", "class": "btn btn-primary", onclick: requestHints }, t("hints.button"))
-          : null,
-        h("button", { type: "button", "class": "btn", id: "view-summary", onclick: function () { go("summary"); } }, t("nav.summary")),
-        h("button", { type: "button", "class": "btn btn-quiet", onclick: function () { go("start"); } }, t("nav.newConcept"))
-      ),
-      state.error ? errorLine() : null,
-      state.isRetest ? null : hintsBlock()
-    );
-
-    return h("div", { "class": "stack" }, stepper(3), resultCard, state.isRetest ? comparisonCard() : null);
-  }
-
-  function renderDisagree(attempt) {
-    if (attempt.source === "fallback") return null; // not the student's own result, nothing to disagree with
-    if (attempt.disagree) {
-      return h("div", { "class": "banner banner-info", role: "status" },
-        h("span", null, t("disagree.recorded")), " ",
-        h("button", { type: "button", "class": "btn btn-quiet", onclick: function () { attempt.disagree = false; render(); } }, t("disagree.undo"))
-      );
+    const why = [h("p", { lang: textLang }, result.why)];
+    if (result.evidence) {
+      why.push(h("div", null,
+        h("p", { "class": "overline" }, isLive ? t("evidence.title") : t("evidence.titleSample")),
+        h("p", { "class": "quote", lang: textLang }, "“" + result.evidence + "”")));
     }
-    return h("p", null, h("button", {
-      type: "button", id: "disagree", "class": "btn btn-quiet",
-      onclick: function () { attempt.disagree = true; state.pendingFocus = "disagree-note"; render(); }
-    }, t("disagree.button")));
+    why.push(h("p", { "class": "note" }, t("why.note")));
+
+    const disclosures = h("div", { "class": "disclosures" },
+      disclosure("why", t("why.title"), why),
+      result.misconception
+        ? disclosure("misc", t("misconception.title"), h("p", null, state.ui === "bn" ? result.misconception.name_bn : result.misconception.name))
+        : null,
+      answersDisclosure(result, attempt),
+      disagreeDisclosure(attempt));
+
+    return h("div", { "class": "flow" },
+      progressBar(3),
+      isLive ? null : provenanceRibbon(result, attempt),
+      h("article", { "class": "result" + (isLive ? "" : " is-example") },
+        h("p", { "class": "overline" }, conceptName(concept) + (overKey ? " · " + t(overKey) : "")),
+        h("div", { "class": "verdict verdict-" + result.verdict },
+          h("span", { "class": "verdict-icon", "aria-hidden": "true" }, VERDICT_ICON[result.verdict]),
+          h("div", null,
+            h("h1", { "class": "verdict-label", "data-autofocus": true, tabindex: "-1" }, verdictLabel(result.verdict)),
+            h("p", { "class": "verdict-desc" }, t("verdict." + result.verdict + ".desc")))),
+        h("p", { "class": "lead", lang: textLang }, result.explanation),
+        result.confidence_sentence ? h("p", { "class": "insight", lang: textLang }, result.confidence_sentence) : null,
+        state.isRetest ? comparison() : null,
+        nextStep(result),
+        errorLine(),
+        disclosures),
+      state.isRetest ? null : h("div", { "class": "actions-row" },
+        button(t("next.progress"), function () { go("progress"); }, "text", { id: "view-progress" }),
+        button(t("next.concept"), function () { go("pick"); }, "text"))
+    );
   }
 
-  // ----------------------------------------------------------------- summary
+  // ------------------------------------------------------------------ progress
   function summarize() {
     const own = state.attempts.filter(function (a) { return a.counts; });
     const initial = own.filter(function (a) { return a.kind === "initial"; });
-    const states = {};
-    own.forEach(function (a) { states[a.conceptId] = a.verdict; }); // latest result per concept wins
     const n = initial.length;
     const recallK = initial.filter(function (a) { return a.recall_correct; }).length;
     const twistK = initial.filter(function (a) { return a.twist_correct; }).length;
     return {
-      states: states,
-      n: n,
-      recallK: recallK,
-      twistK: twistK,
-      recallPct: n ? Math.round(100 * recallK / n) : 0,
-      twistPct: n ? Math.round(100 * twistK / n) : 0,
+      states: conceptStates(), n: n, recallK: recallK, twistK: twistK,
       gap: n ? Math.round(100 * (recallK - twistK) / n) : 0,
       overconfident: initial.filter(function (a) { return a.confidence >= 4 && !a.twist_correct; }).length,
       underconfident: initial.filter(function (a) { return a.confidence <= 2 && a.twist_correct; }).length
     };
   }
 
-  function renderSummary() {
-    const summary = summarize();
-    const concepts = state.content.concepts;
-    const wrap = h("div", { "class": "stack" });
+  /** What to practise next: gaps first, then maybe-memorized, then untested (lowest level first). */
+  function suggestNext(states) {
+    const depth = window.BujhiMap.levels(state.content.concepts).depth;
+    function pick(kind) {
+      const matches = state.content.concepts.filter(function (c) { return (states[c.id] || "untested") === kind; });
+      matches.sort(function (a, b) { return depth[a.id] - depth[b.id]; });
+      return matches[0] || null;
+    }
+    const order = ["foundation_gap", "memorized_maybe", "untested"];
+    for (let i = 0; i < order.length; i++) {
+      const concept = pick(order[i]);
+      if (concept) return { concept: concept, kind: order[i] };
+    }
+    return null;
+  }
 
-    const head = h("section", { "class": "card" },
-      h("h2", { "class": "screen-title", tabindex: "-1" }, t("summary.heading")),
-      state.attempts.length === 0 ? h("p", null, t("summary.empty")) : null
-    );
-    wrap.append(head);
+  function summaryView(summary) {
+    const groups = h("div", { "class": "groups" });
+    ["understood", "memorized_maybe", "foundation_gap", "untested"].forEach(function (key) {
+      const names = state.content.concepts.filter(function (c) { return (summary.states[c.id] || "untested") === key; }).map(conceptName);
+      if (!names.length) return;
+      groups.append(h("section", { "class": "state-" + key },
+        h("h2", { "class": "group-title" }, h("span", { "class": "group-icon", "aria-hidden": "true" }, STATE_ICON[key]), t("state." + key)),
+        h("p", { "class": "group-names" }, names.join(", "))));
+    });
 
-    if (state.attempts.length > 0) {
-      const mapSvg = window.BujhiMap.render(concepts, summary.states, {
-        ui: state.ui,
-        title: t("map.title"),
-        description: t("map.sr", { n: concepts.length }),
-        label: function (key) { return t("state." + key); }
-      });
-      const legendKeys = ["understood", "memorized_maybe", "foundation_gap", "untested"];
+    const next = suggestNext(summary.states);
+    const nextCard = h("section", { "class": "next-card" },
+      h("h2", null, t("progress.next")),
+      next ? h("p", null, conceptName(next.concept) + ". " + t("progress.next." + next.kind)) : h("p", null, t("progress.next.done")),
+      next ? button(t("progress.practise", { name: conceptName(next.concept) }), function () { practiseConcept(next.concept.id); }, "primary", { id: "practise-next", "class": "btn-block-mobile" }) : null);
 
-      wrap.append(h("section", { "class": "card" },
-        h("h3", null, t("map.title")),
-        h("p", { "class": "note" }, t("map.help")),
-        h("div", { "class": "map-scroll", role: "region", tabindex: "0", "aria-label": t("map.title") }, mapSvg),
-        h("h3", { "class": "small-title" }, t("legend.title")),
-        h("ul", { "class": "legend" }, legendKeys.map(function (key) {
-          return h("li", null, h("span", { "class": "swatch node-" + key, "aria-hidden": "true" }, window.BujhiMap.icons[key]), t("state." + key));
-        })),
-        h("h3", { "class": "small-title" }, t("results.list.title")),
-        h("ul", { "class": "plain-list" }, concepts.map(function (c) {
-          const key = summary.states[c.id] || "untested";
-          return h("li", null, conceptName(c) + ": ", h("strong", null, window.BujhiMap.icons[key] + " " + t("state." + key)));
-        }))
-      ));
-
-      let gapText;
-      let gapDetail = null;
-      if (summary.n === 0) {
-        gapText = h("p", null, t("gap.none"));
-      } else {
-        const signed = summary.gap > 0 ? "+" + summary.gap : String(summary.gap);
-        gapText = h("div", null,
-          h("p", { "class": "big-number" }, t("gap.value", { value: signed })),
-          h("p", null, t("gap.recall", { pct: summary.recallPct, k: summary.recallK, n: summary.n })),
-          h("p", null, t("gap.twist", { pct: summary.twistPct, k: summary.twistK, n: summary.n }))
-        );
-        gapDetail = h("p", null, t(summary.gap > 0 ? "gap.pos" : summary.gap === 0 ? "gap.zero" : "gap.neg"));
-      }
-      wrap.append(h("section", { "class": "card" },
-        h("h3", null, t("gap.title")), gapText, gapDetail,
-        h("p", { "class": "note" }, t("gap.firstOnly")),
-        h("p", { "class": "note" }, t("gap.limit"))
-      ));
-
-      const confLines = [];
-      if (summary.n === 0) confLines.push(h("p", null, t("conf.none")));
-      else {
-        if (summary.overconfident) confLines.push(h("p", null, t("conf.over", { k: summary.overconfident, n: summary.n })));
-        if (summary.underconfident) confLines.push(h("p", null, t("conf.under", { k: summary.underconfident, n: summary.n })));
-        if (!summary.overconfident && !summary.underconfident) confLines.push(h("p", null, t("conf.aligned")));
-      }
-      wrap.append(h("section", { "class": "card" },
-        h("h3", null, t("conf.title")), confLines, h("p", { "class": "note" }, t("gap.limit"))));
-
-      wrap.append(h("section", { "class": "card" },
-        h("h3", null, t("log.title")),
-        h("ul", { "class": "plain-list" }, state.attempts.map(function (a) {
-          const tags = [t(a.kind === "retest" ? "log.retest" : "log.initial")];
-          if (a.source === "sample") tags.push(t("log.sample"));
-          if (a.source === "fallback") tags.push(t("log.fallback"));
-          if (a.disagree) tags.push(t("log.disagreed"));
-          return h("li", null, conceptName(conceptById(a.conceptId)) + " — " + verdictLabel(a.verdict) + " (" + tags.join("; ") + ")");
-        })),
-        state.attempts.some(function (a) { return a.source === "sample"; }) ? h("p", { "class": "note" }, t("summary.includesSamples")) : null
-      ));
+    const details = [];
+    if (summary.n > 0) {
+      const signed = summary.gap > 0 ? "+" + summary.gap : String(summary.gap);
+      details.push(
+        h("p", null, t("details.familiar", { k: summary.recallK, n: summary.n })),
+        h("p", null, t("details.new", { k: summary.twistK, n: summary.n })),
+        h("p", null, h("strong", null, t("details.gap", { value: signed })), " ", t(summary.gap > 0 ? "details.gapPos" : summary.gap === 0 ? "details.gapZero" : "details.gapNeg")));
+      if (summary.overconfident) details.push(h("p", null, t("conf.over", { k: summary.overconfident, n: summary.n })));
+      if (summary.underconfident) details.push(h("p", null, t("conf.under", { k: summary.underconfident, n: summary.n })));
+      if (!summary.overconfident && !summary.underconfident) details.push(h("p", null, t("conf.aligned")));
+      details.push(h("p", { "class": "note" }, t("details.firstOnly") + " " + t("details.limit")));
     }
 
-    wrap.append(h("div", { "class": "btn-row" },
-      h("button", { type: "button", "class": "btn btn-primary", onclick: function () { go("start"); } }, t("nav.start")),
-      state.attempts.length
-        ? h("button", { type: "button", "class": "btn btn-quiet", onclick: function () { state.attempts = []; state.seenTwistIds = []; render(); } }, t("summary.clear"))
-        : null
-    ));
-    return wrap;
+    const history = h("ul", { "class": "history" }, state.attempts.map(function (a) {
+      const tags = [t(a.kind === "retest" ? "history.retest" : "history.initial")];
+      if (a.source === "sample") tags.push(t("history.sample"));
+      if (a.source === "fallback") tags.push(t("history.fallback"));
+      if (a.disagree) tags.push(t("history.disagreed"));
+      return h("li", null, conceptName(conceptById(a.conceptId)) + " — " + verdictLabel(a.verdict) + " (" + tags.join("; ") + ")");
+    }));
+
+    return h("div", { "class": "flow" },
+      groups, nextCard,
+      h("div", { "class": "disclosures" },
+        details.length ? disclosure("details", t("details.title"), details) : null,
+        disclosure("history", t("history.title"), history)));
+  }
+
+  function renderProgress() {
+    const root = h("div", { "class": "flow" });
+    root.append(h("h1", { "class": "screen-title", "data-autofocus": true, tabindex: "-1" }, t("progress.title")));
+
+    if (!state.attempts.length) {
+      root.append(h("p", null, t("progress.empty")), button(t("progress.home"), function () { go("home"); }, "primary"));
+      return root;
+    }
+    if (state.attempts.some(function (a) { return a.source === "sample"; })) root.append(h("p", { "class": "note" }, t("progress.demoNote")));
+
+    const tabs = h("div", { "class": "seg", role: "group", "aria-label": t("progress.title") });
+    [["summary", "progress.tab.summary"], ["map", "progress.tab.map"]].forEach(function (pair) {
+      tabs.append(h("button", {
+        type: "button", id: "tab-" + pair[0], "class": "seg-btn", "aria-pressed": String(state.progressTab === pair[0]),
+        onclick: function () { state.progressTab = pair[0]; state.pendingFocus = "tab-" + pair[0]; render(); }
+      }, t(pair[1])));
+    });
+    root.append(h("div", null, tabs));
+
+    const summary = summarize();
+    if (state.progressTab === "map") {
+      root.append(h("div", { "class": "flow" },
+        h("p", { "class": "note" }, t("map.help")),
+        window.BujhiMap.render(state.content.concepts, summary.states, { ui: state.ui, t: t, onPractise: practiseConcept })));
+    } else {
+      root.append(summaryView(summary));
+    }
+
+    root.append(h("div", { "class": "actions-row" },
+      button(t("progress.home"), function () { go("home"); }, "text"),
+      button(t("progress.clear"), function () { state.attempts = []; state.seenTwistIds = []; state.open = {}; render(); }, "text")));
+    return root;
   }
 
   function renderFatal() {
-    return h("section", { "class": "card" },
-      h("h1", { "class": "screen-title", tabindex: "-1" }, t("fatal.title")),
-      h("p", { "class": "error", role: "alert" }, state.fatal)
-    );
+    return h("section", { "class": "flow" },
+      h("h1", { "class": "screen-title", "data-autofocus": true, tabindex: "-1" }, t("fatal.title")),
+      h("p", { "class": "error", role: "alert" }, state.fatal));
   }
 
   // --------------------------------------------------------------------- flow
@@ -652,26 +664,22 @@
     if (state.fatal) node = renderFatal();
     else if (!state.content) node = h("p", { "class": "muted" }, t("loading"));
     else {
-      const screens = { start: renderStart, recall: renderRecall, twist: renderTwist, result: renderResult, retest: renderRetest, summary: renderSummary };
+      const screens = { home: renderHome, pick: renderPick, recall: renderRecall, twist: renderTwist, result: renderResult, retest: renderRetest, progress: renderProgress };
       node = screens[state.screen]();
     }
     appRoot.replaceChildren(node);
 
-    const screenChanged = lastScreen !== null && lastScreen !== state.screen;
-    if (screenChanged) {
+    if (lastScreen !== null && lastScreen !== state.screen) {
       window.scrollTo(0, 0);
-      const heading = appRoot.querySelector("h1, h2.screen-title");
+      const heading = appRoot.querySelector("[data-autofocus]");
       if (heading) heading.focus({ preventScroll: true });
     }
     lastScreen = state.screen;
 
     if (state.pendingFocus) {
-      const target = document.getElementById(state.pendingFocus) || (state.pendingFocus === "disagree-note" ? appRoot.querySelector(".banner-info[role=status]") : null);
+      const target = document.getElementById(state.pendingFocus);
       state.pendingFocus = null;
-      if (target) {
-        if (!target.hasAttribute("tabindex") && !/^(BUTTON|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: false });
-      }
+      if (target) target.focus();
     }
   }
 
@@ -696,9 +704,10 @@
       recallAnswer: "", twistAnswer: "", confidence: 3, confidenceTouched: false,
       retestId: null, retestAnswer: "", retestConfidence: 3, retestTouched: false,
       sampleId: null, result: null, currentAttempt: null, initialAttempt: null, isRetest: false,
-      hints: null, hintsShown: 0, hintsLoading: false, hintNotice: null, hintSource: null,
+      hints: null, hintIndex: 0, hintsLoading: false, hintNotice: null, hintSource: null,
       busy: false, error: null, screen: "recall"
     });
+    RESULT_DISCLOSURES.forEach(function (key) { delete state.open[key]; });
     render();
   }
 
@@ -706,6 +715,11 @@
     state.ui = "en";
     state.answerLang = "en";
     beginSession(true);
+  }
+
+  function practiseConcept(conceptId) {
+    state.conceptId = conceptId;
+    beginSession(false);
   }
 
   function submitRecall() {
@@ -733,9 +747,10 @@
     state.currentAttempt = attempt;
     if (!retest) {
       state.initialAttempt = attempt;
-      state.hints = null; state.hintsShown = 0; state.retestId = null; state.hintNotice = null; state.hintSource = null;
+      state.hints = null; state.hintIndex = 0; state.retestId = null; state.hintNotice = null; state.hintSource = null;
     }
     if (state.seenTwistIds.indexOf(attempt.twistId) === -1) state.seenTwistIds.push(attempt.twistId);
+    RESULT_DISCLOSURES.forEach(function (key) { delete state.open[key]; });
     state.result = result;
     state.isRetest = retest;
     state.error = null;
@@ -806,11 +821,11 @@
       const sample = sampleById(state.sampleId);
       if (sample) {
         state.hints = sample.hints.slice();
-        state.hintsShown = 1;
+        state.hintIndex = 0;
         state.retestId = sample.retest_question_id;
         state.hintSource = "sample";
         state.hintNotice = null;
-        state.pendingFocus = "hint-1";
+        state.pendingFocus = "hint-label";
         render();
         return;
       }
@@ -828,11 +843,11 @@
         seen_twist_ids: state.seenTwistIds
       });
       state.hints = response.hints;
-      state.hintsShown = 1;
+      state.hintIndex = 0;
       state.retestId = response.retest_question_id;
       state.hintSource = response.source;
       state.hintNotice = response.notice || null;
-      state.pendingFocus = "hint-1";
+      state.pendingFocus = "hint-label";
     } catch (error) {
       state.error = error.message;
       announce(error.message);
@@ -843,16 +858,27 @@
   }
 
   function nextHint() {
-    if (state.hints && state.hintsShown < state.hints.length) {
-      state.hintsShown += 1;
-      state.pendingFocus = "hint-" + state.hintsShown;
-      announce(t("hints.title", { n: state.hintsShown, total: state.hints.length }));
+    if (state.hints && state.hintIndex < state.hints.length - 1) {
+      state.hintIndex += 1;
+      state.pendingFocus = "hint-label";
+      announce(t("hints.label", { n: state.hintIndex + 1, total: state.hints.length }));
       render();
     }
   }
 
+  function prevHint() {
+    if (state.hintIndex > 0) {
+      state.hintIndex -= 1;
+      state.pendingFocus = "hint-label";
+      render();
+    }
+  }
+
+  /** Start a different twist question on the same concept (after hints, or straight after a correct answer). */
   function startRetest() {
-    if (!state.retestId) return;
+    const id = state.retestId || nextTwistId(state.conceptId);
+    if (!id) { state.error = t("retest.none"); render(); return; }
+    state.retestId = id;
     state.retestAnswer = "";
     state.retestConfidence = 3;
     state.retestTouched = false;
@@ -861,6 +887,7 @@
 
   // --------------------------------------------------------------------- init
   async function init() {
+    document.getElementById("logo-home").addEventListener("click", function () { go("home"); });
     render();
     try {
       state.content = await api("/api/content");

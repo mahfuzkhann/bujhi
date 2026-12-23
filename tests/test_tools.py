@@ -187,3 +187,39 @@ def test_pilot_analysis_handles_missing_empty_or_bad_files(tmp_path, capsys):
     wrong = tmp_path / "wrong.csv"
     wrong.write_text("name,score\nA,1\n", encoding="utf-8")
     assert analysis.main([str(wrong)]) == 2
+
+
+# --------------------------------------------------- eval: --max-calls cap
+def test_evaluation_stops_when_the_call_cap_is_reached(content, tmp_path, install_fake):
+    from app.usage_limit import LiveBudget
+    from tests.conftest import diag_json
+
+    fake = install_fake(diag_json(twist_correct=True, misconception_id="none", evidence=""))
+    path = write_csv(
+        tmp_path / "labels.csv",
+        'real,T2a,en,"answer one",true,none', 'real,T2a,en,"answer two",true,none', 'real,T2a,en,"answer three",true,none')
+    rows, _, _ = run_eval.load_rows(path, content, False)
+    outcomes, aborted = run_eval.run_evaluation(rows, content, budget=LiveBudget(2))
+    assert aborted == "limit_reached" and fake.calls == 2
+    assert [o.error for o in outcomes] == [None, None, "limit_reached"]
+
+
+def test_main_respects_max_calls_and_says_so_in_the_report(tmp_path, install_fake, monkeypatch):
+    from tests.conftest import diag_json
+
+    fake = install_fake(diag_json(twist_correct=True, misconception_id="none", evidence=""))
+    path = write_csv(tmp_path / "labels.csv", *[f'real,T2a,en,"distinct answer {i}",true,none' for i in range(4)])
+    out = tmp_path / "results.md"
+    assert run_eval.main(["--csv", str(path), "--out", str(out), "--max-calls", "3"]) == 0
+    assert fake.calls == 3
+    assert "stopped early" in out.read_text(encoding="utf-8")
+
+
+def test_default_call_cap_follows_the_live_question_limit(tmp_path, install_fake, monkeypatch):
+    from tests.conftest import diag_json
+
+    monkeypatch.setenv("LIVE_QUESTION_LIMIT", "1")
+    fake = install_fake(diag_json(twist_correct=True, misconception_id="none", evidence=""))
+    path = write_csv(tmp_path / "labels.csv", 'real,T2a,en,"a1",true,none', 'real,T2a,en,"a2",true,none')
+    run_eval.main(["--csv", str(path), "--out", str(tmp_path / "r.md")])
+    assert fake.calls == 1

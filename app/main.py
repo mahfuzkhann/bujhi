@@ -39,6 +39,20 @@ NO_SAVED_EXAMPLE_LIMIT_MESSAGE = (
     "Try the Judge Demo, which uses saved examples."
 )
 
+# Largest request body accepted by the API. A legitimate request is a few KB
+# (two answers of at most 1200 characters plus short ids).
+MAX_BODY_BYTES = 32 * 1024
+
+# Content-Security-Policy for the app pages. The front end uses no inline scripts,
+# inline styles, external hosts or web fonts, so everything can be restricted to this origin.
+# (frame-ancestors is deliberately left out so the app can still be embedded in a
+# Hugging Face Space page.) FastAPI's own /docs page loads Swagger UI from a CDN, so it is exempt.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+)
+CSP_EXEMPT_PREFIXES = ("/docs", "/redoc", "/openapi.json")
+
 router = APIRouter()
 
 
@@ -193,10 +207,24 @@ def create_app(
     app.state.budget = budget or LiveBudget(config.get_live_question_limit())
 
     @app.middleware("http")
+    async def limit_body_size(request: Request, call_next):
+        """Refuse oversized API requests before they are read and parsed."""
+        if request.method == "POST" and request.url.path.startswith("/api/"):
+            try:
+                declared = int(request.headers.get("content-length", "0"))
+            except ValueError:
+                declared = 0
+            if declared > MAX_BODY_BYTES:
+                return JSONResponse(status_code=413, content={"detail": "The request is too large."})
+        return await call_next(request)
+
+    @app.middleware("http")
     async def add_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if not request.url.path.startswith(CSP_EXEMPT_PREFIXES):
+            response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -220,6 +248,13 @@ def create_app(
 
     if config.STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        icon = config.STATIC_DIR / "favicon.svg"
+        if icon.is_file():
+            return FileResponse(icon, media_type="image/svg+xml")
+        return JSONResponse(status_code=404, content={"detail": "Not found."})
 
     @app.get("/", include_in_schema=False)
     def index():

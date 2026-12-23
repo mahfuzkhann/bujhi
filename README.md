@@ -28,11 +28,12 @@ These are educational indicators, **not diagnoses**. Two questions cannot prove 
 
 ## How it works
 
-1. **Start**: pick a concept, an answer language (English, Bangla, or Banglish = Bangla written with English letters) and an interface language (EN / বাংলা). The two language settings are independent.
-2. **Recall** question, then **Twist** question with the confidence slider.
-3. **Result**: a verdict badge (icon plus text), a "Why this result?" box, the possible misconception, and a quote from the student's own answer as evidence.
-4. **Hints and re-test**: up to three progressive hints that never give the final answer, then a different twist question and a before/after comparison.
-5. **Session summary**: an understanding map of the 8 concepts and a Memorization Gap card (recall % minus twist %).
+1. **Home**: one headline, **Start learning**, and a small **Try Judge Demo (English)** link. The interface language (EN / বাংলা) is always in the top bar.
+2. **Choose**: pick a concept and an answer language (English, Bangla, or Banglish = Bangla written with English letters). The interface language and the answer language are independent.
+3. **Recall** question, then **Twist** question with the confidence slider (chosen before submitting).
+4. **Result**: the verdict (icon plus words), one short explanation, the confidence insight when it applies, and one next step. Everything else (why, possible misconception, submitted answers, disagree) is in collapsed sections.
+5. **Hints and re-test**: up to three progressive hints shown one at a time (they never give the final answer), then a different twist question with a short before/after comparison.
+6. **Progress**: what was understood, where there may be a gap, and what to practise next, plus a separate **Learning map** (concepts grouped by level, each showing what it builds on) and a collapsed **Details** section with the memorization gap (recall % minus twist %).
 
 **Who decides what**
 
@@ -80,7 +81,7 @@ uvicorn app.main:app --reload
 ```
 
 Open <http://127.0.0.1:8000>. Check <http://127.0.0.1:8000/health>. API docs: <http://127.0.0.1:8000/docs>.
-Run the tests (no API key needed): `python -m pytest`.
+Run the tests (no API key needed): `pip install -r requirements-dev.txt` once, then `python -m pytest`. (`requirements.txt` holds only what the app needs to run; the Docker image installs just that.)
 
 The **Judge Demo works without an API key**: it uses saved examples from `demo_cache.json`. Typing your own answers uses live AI and needs `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`.
 
@@ -109,7 +110,7 @@ Tooling is real, but **there are no real evaluation results yet**.
 
 - `eval/run_eval.py` reads `eval/labeled_answers.csv` (columns: `source, question_id, language, student_answer, human_twist_correct, human_misconception_id`), runs the **same diagnosis function the app uses**, and writes `eval/results.md`: accuracy of `twist_correct` (with 95% Wilson intervals), misconception agreement, a confusion matrix, accuracy by language and a list of disagreements.
 - The 10 rows in the CSV are **illustrative examples** (`source=example`) written by the project author, including some Banglish. They are **not** real students and **not** real human labels, so they are excluded unless you pass `--include-examples` (the report then carries a warning). With no real rows, the report says so and prints no accuracy figures.
-- Commands: `python eval/run_eval.py` and `python eval/run_eval.py --include-examples`.
+- Commands: `python eval/run_eval.py` and `python eval/run_eval.py --include-examples`. The script makes real Gemini calls and has its own cap, `--max-calls` (default: `LIVE_QUESTION_LIMIT`, normally 30); it stops when the cap is reached. It does not use the web server's counter. `eval/results.md` can contain student answers and is git-ignored.
 - `pilot/pilot_questions.md` is a printable 6-question classmate pilot (3 recall + 3 twist), and `python pilot/analysis.py marks.csv` computes recall %, twist % and the Memorization Gap.
 
 Limits of this method: one human label per row, no inter-rater agreement, small non-random samples, results change with the model and prompt, and Banglish spelling varies a lot. A small pilot is a rough indicator, not a validated measurement.
@@ -134,6 +135,7 @@ Limits of this method: one human label per row, no inter-rater agreement, small 
 - One topic, 8 concepts, 25 questions. Confidence is a single slider.
 - Nothing here has been tested with real students, and the interface has not been tested with a screen reader or on a range of real devices.
 - The rate limiter and live-AI budget are in memory and single-process.
+- The request-size guard (32 KB) checks the `Content-Length` header only. The app sends a Content-Security-Policy that allows only its own origin (the `/docs` page is exempt because it loads Swagger UI from a CDN).
 - No claim of scientific validation or learning gains is made.
 
 ## AI-use disclosure

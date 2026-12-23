@@ -16,6 +16,10 @@ build/
 dist/
 *.egg-info/
 
+# Generated reports and pilot data may contain student answers: never commit them
+eval/results.md
+pilot/marks*.csv
+
 # Editor / OS files
 .vscode/
 .idea/

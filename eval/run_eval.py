@@ -13,7 +13,10 @@ Output : eval/results.md
 This script calls the SAME diagnosis function the web app uses
 (app.diagnosis.diagnose_answers), so it measures what students actually get.
 It needs GEMINI_API_KEY and GEMINI_MODEL, but only when there is at least one
-row to evaluate. The server-wide live-question limit does NOT apply here.
+row to evaluate. The web server's live-question counter is a separate in-memory
+counter and does not apply to this script, so the script has its own cap:
+--max-calls (default: LIVE_QUESTION_LIMIT, normally 30). Evaluation stops once that
+many live Gemini calls have been made; rows already answered from the cache are free.
 
 Rows with source=example are illustrative, written by the project author.
 They are NOT real human evaluation data and are excluded unless you pass
@@ -40,6 +43,7 @@ from app import config, diagnosis  # noqa: E402
 from app.content import ContentError, ContentLookupError, ContentStore, load_content  # noqa: E402
 from app.gemini_client import LiveAIUnavailable  # noqa: E402
 from app.schemas import clean_answer  # noqa: E402
+from app.usage_limit import LiveBudget  # noqa: E402
 
 REQUIRED_COLUMNS = [
     "source", "question_id", "language", "student_answer", "human_twist_correct", "human_misconception_id",
@@ -182,11 +186,13 @@ def run_evaluation(
     content: ContentStore,
     delay: float = 0.0,
     diagnose: Callable[..., object] = diagnosis.diagnose_answers,
+    budget: LiveBudget | None = None,
 ) -> tuple[list[Outcome], str | None]:
     """Judge every row with the app's own diagnosis function.
 
     Returns (outcomes, aborted_reason). Evaluation stops early when live AI is not
-    configured, because every remaining row would fail the same way.
+    configured, or when `budget` (the --max-calls cap) is used up, because every
+    remaining row would fail the same way.
     """
     outcomes: list[Outcome] = []
     for index, row in enumerate(rows):
@@ -200,14 +206,15 @@ def run_evaluation(
                 twist_answer=row.answer,
                 language=row.language,
                 recall_answer=None,   # the CSV holds twist answers only
+                budget=budget,
             )
             outcome.model_correct = result.twist_correct
             outcome.model_misconception = result.misconception_id
         except LiveAIUnavailable as exc:
             outcome.error = exc.reason
             outcomes.append(outcome)
-            if exc.reason == "not_configured":
-                return outcomes, "not_configured"
+            if exc.reason in ("not_configured", "limit_reached"):
+                return outcomes, exc.reason
         except ContentLookupError as exc:
             outcome.error = f"content: {exc}"
             outcomes.append(outcome)
@@ -280,6 +287,9 @@ def render_report(
 
     if aborted == "not_configured":
         lines += ["> **Evaluation stopped:** live AI is not configured. Set `GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`.", ""]
+    if aborted == "limit_reached":
+        lines += ["> **Evaluation stopped early:** the `--max-calls` cap on live Gemini calls was reached. "
+                  "Rows after that point were not evaluated. Raise the cap with `--max-calls N` if you really want more calls.", ""]
 
     if problems:
         lines += ["## Skipped rows (invalid)", "", "| CSV line | Reason |", "|---|---|"]
@@ -356,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="report to write (default: eval/results.md)")
     parser.add_argument("--include-examples", action="store_true", help="also evaluate illustrative rows with source=example")
     parser.add_argument("--delay", type=float, default=0.0, help="seconds to wait between API calls")
+    parser.add_argument("--max-calls", type=int, default=None,
+                        help="most live Gemini calls to make (default: LIVE_QUESTION_LIMIT, normally 30)")
     args = parser.parse_args(argv)
 
     try:
@@ -368,8 +380,9 @@ def main(argv: list[str] | None = None) -> int:
     outcomes: list[Outcome] = []
     aborted: str | None = None
     if rows:
-        print(f"Evaluating {len(rows)} row(s) with the live model...")
-        outcomes, aborted = run_evaluation(rows, content, delay=args.delay)
+        max_calls = config.get_live_question_limit() if args.max_calls is None else max(0, args.max_calls)
+        print(f"Evaluating {len(rows)} row(s) with the live model (at most {max_calls} live call(s))...")
+        outcomes, aborted = run_evaluation(rows, content, delay=args.delay, budget=LiveBudget(max_calls))
     else:
         print("No rows to evaluate (no API calls made).")
 
@@ -384,6 +397,8 @@ def main(argv: list[str] | None = None) -> int:
     if aborted == "not_configured":
         print("Live AI is not configured: set GEMINI_API_KEY and GEMINI_MODEL in .env.", file=sys.stderr)
         return 3
+    if aborted == "limit_reached":
+        print("Stopped early: the --max-calls cap was reached.", file=sys.stderr)
     return 0
 
 
