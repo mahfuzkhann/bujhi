@@ -58,6 +58,7 @@ def test_after_the_limit_gemini_is_not_called_and_a_saved_example_is_shown(make_
     assert third["fallback_reason"] == "limit_reached"
     assert third["notice"] == config.LIMIT_NOTICE
     assert third["example"]["id"] == "c5_memorizing"                         # clearly a sample, not the student's answer
+    assert third["confidence_sentence"].startswith("The student was")        # worded about the sample, not about the visitor
 
 
 def test_cached_answers_do_not_use_up_the_budget(make_client, install_fake):

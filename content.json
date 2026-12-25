@@ -5,7 +5,8 @@
     "T5a and T5b list M6 in 'targets', but M6 belongs to concept C4 while both questions belong to C5. Kept exactly as supplied. The application only offers misconceptions that belong to the question's own concept, so a C5 diagnosis cannot return M6.",
     "R5 ('Define conditional probability') is attached to C5 (Base rates) although it defines the C3 idea. Kept as supplied. C3 has its own recall question, R3.",
     "Seed misconceptions had only 'wrong_belief'. A short display 'name' (English) and 'name_bn' were added to every misconception. Items marked \"origin\": \"added\" were not in the seed.",
-    "All Bangla text was drafted during expansion and is NOT human-reviewed (bn_reviewed is false everywhere)."
+    "All Bangla text was drafted during expansion and is NOT human-reviewed (bn_reviewed is false everywhere).",
+    "Every misconception also has a short 'insight' / 'insight_bn': the one-sentence learning point shown on the result screen. Added for the Judge Demo redesign; no existing text was changed."
   ],
   "concepts": [
     {
@@ -72,6 +73,8 @@
       "wrong_belief": "After a streak of the same outcome, the opposite is 'due' (gambler's fallacy).",
       "name": "Gambler's fallacy",
       "name_bn": "জুয়াড়ির ভুল ধারণা (গ্যাম্বলার্স ফ্যালাসি)",
+      "insight": "A fair coin or die has no memory. Every toss starts fresh, so earlier results do not change the next one.",
+      "insight_bn": "ন্যায্য মুদ্রা বা ছক্কার আগের ফলের কথা মনে থাকে না। প্রতিটি টস নতুন করে শুরু হয়, তাই আগের ফল পরের টসকে বদলায় না।",
       "bn_reviewed": false
     },
     {
@@ -80,6 +83,8 @@
       "wrong_belief": "Ignores the base rate: thinks a 95%-accurate test means a positive result is 95% likely to be correct.",
       "name": "Ignoring the base rate",
       "name_bn": "বেস রেট উপেক্ষা করা",
+      "insight": "A detector being 95% accurate does not mean a flagged essay is 95% likely to be AI-written. How common the thing is also matters. When it is rare, many flags can be false alarms.",
+      "insight_bn": "ডিটেক্টর ৯৫% নির্ভুল হওয়া মানে এই নয় যে চিহ্নিত রচনা ৯৫% সম্ভাবনায় AI-লিখিত। যা খুঁজছ তা কতটা বিরল, সেটাও গুরুত্বপূর্ণ। বিরল হলে চিহ্নিতগুলোর অনেকগুলোই ভুল সংকেত হতে পারে।",
       "bn_reviewed": false
     },
     {
@@ -88,6 +93,8 @@
       "wrong_belief": "A more detailed, more 'typical' description is judged more likely (conjunction fallacy).",
       "name": "Conjunction fallacy",
       "name_bn": "বিস্তারিত বর্ণনাকে বেশি সম্ভাব্য ভাবা (কনজাংশন ফ্যালাসি)",
+      "insight": "Extra details can make a story feel more likely, but each added detail makes it less likely, never more.",
+      "insight_bn": "বাড়তি বিবরণ গল্পটাকে বেশি বিশ্বাসযোগ্য মনে করাতে পারে, কিন্তু প্রতিটি নতুন বিবরণ সম্ভাবনা কমায়, কখনো বাড়ায় না।",
       "bn_reviewed": false
     },
     {
@@ -96,6 +103,8 @@
       "wrong_belief": "Small and large samples vary equally.",
       "name": "Small and large samples vary equally",
       "name_bn": "ছোট ও বড় নমুনা সমান পরিবর্তনশীল ভাবা",
+      "insight": "Small samples swing more than large ones. The bigger the sample, the closer the proportion stays to the true value.",
+      "insight_bn": "ছোট নমুনায় ফল বেশি ওঠানামা করে। নমুনা যত বড়, অনুপাত আসল মানের তত কাছে থাকে।",
       "bn_reviewed": false
     },
     {
@@ -104,6 +113,8 @@
       "wrong_belief": "All sums of two dice are equally likely.",
       "name": "All dice sums equally likely",
       "name_bn": "দুটি ছক্কার সব যোগফলকে সমসম্ভব ভাবা",
+      "insight": "The 36 pairs of dice are equally likely, but the totals are not. Some totals can be made in more ways than others.",
+      "insight_bn": "দুটি ছক্কার ৩৬টি জোড়া সমসম্ভব, কিন্তু যোগফলগুলো সমসম্ভব নয়: কিছু যোগফল অন্যগুলোর চেয়ে বেশি উপায়ে পাওয়া যায়।",
       "bn_reviewed": false
     },
     {
@@ -112,6 +123,8 @@
       "wrong_belief": "P(A|B) and P(B|A) are the same thing.",
       "name": "Confusing P(A|B) with P(B|A)",
       "name_bn": "P(A|B) ও P(B|A) গুলিয়ে ফেলা",
+      "insight": "P(A given B) and P(B given A) answer different questions. Always check which group you are counting inside.",
+      "insight_bn": "P(A|B) ও P(B|A) দুটি আলাদা প্রশ্নের উত্তর দেয়। সবসময় দেখো তুমি কোন দলের ভেতরে গুনছ।",
       "bn_reviewed": false
     },
     {
@@ -120,6 +133,8 @@
       "wrong_belief": "Independent events and mutually exclusive events are the same.",
       "name": "Independent = mutually exclusive",
       "name_bn": "স্বাধীন ও পরস্পর বর্জনশীল ঘটনাকে এক ভাবা",
+      "insight": "Mutually exclusive events cannot happen together, so knowing one happened tells you the other did not. That makes them dependent, not independent.",
+      "insight_bn": "পরস্পর বর্জনশীল ঘটনা একসাথে ঘটতে পারে না, তাই একটি ঘটেছে জানলে অন্যটি ঘটেনি তা জানা যায়। অর্থাৎ ঘটনা দুটি স্বাধীন নয়।",
       "bn_reviewed": false
     },
     {
@@ -128,6 +143,8 @@
       "wrong_belief": "Believes an event with two possible outcomes must have probability 1/2, even when the outcomes are not equally likely.",
       "name": "Two outcomes means 50-50",
       "name_bn": "দুটি সম্ভাব্য ফল মানেই ৫০-৫০ ভাবা",
+      "insight": "Two possible outcomes does not mean 50-50. Count the equally likely outcomes, not just the kinds of result.",
+      "insight_bn": "দুটি সম্ভাব্য ফল মানেই ৫০-৫০ নয়। শুধু ফলের ধরন নয়, সমসম্ভব ফলাফল গুনতে হয়।",
       "bn_reviewed": false,
       "origin": "added"
     },
@@ -137,6 +154,8 @@
       "wrong_belief": "Gives P(A and B) as the answer for P(A|B), forgetting to restrict attention to the cases where B happened (no division by P(B)).",
       "name": "Forgetting to restrict to the given condition",
       "name_bn": "যা জানা আছে সেই শর্ত অনুযায়ী ক্ষেত্র সীমিত না করা",
+      "insight": "Once you know B happened, only the cases where B happened count. Divide by that group, not by everything.",
+      "insight_bn": "B ঘটেছে জানলে শুধু সেই ক্ষেত্রগুলোই বিবেচ্য। সবকিছু দিয়ে নয়, ওই দলের সংখ্যা দিয়ে ভাগ করো।",
       "bn_reviewed": false,
       "origin": "added"
     }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "note": "Saved examples for the Judge Demo and for the 'Live AI is busy' fallback. These are ILLUSTRATIVE, written by the project author. They are not real student data and not live model output. Every answer, quote and explanation below was written by hand and checked against content.json.",
+  "note": "Saved examples for the Judge Demo and for the 'Live AI is busy' fallback. These are ILLUSTRATIVE, written by the project author. They are not real student data and not live model output. The feedback is written about the sample student (no 'you'), and every number in a worked example was checked against content.json.",
   "samples": [
     {
       "id": "c5_memorizing",
@@ -18,15 +18,43 @@
         "twist_correct": false,
         "misconception_id": "M2",
         "evidence": "there is a 95% chance it is AI-written",
-        "explanation": "Your definition of conditional probability is correct. The 95% tells you how often the detector flags AI-written essays, which is not the same as how likely a flagged essay is to be AI-written. To answer the question you also need to think about how common AI-written essays are in the first place.",
-        "why": "This pattern may suggest the definition was learned as a formula without being applied to a new situation. It is a possible gap, not a certain one."
+        "explanation": "The definition is correct. But the detector's 95% says how often it catches AI-written essays, not how likely a flagged essay is to be AI-written. How common AI-written essays are in the first place also matters.",
+        "why": "Giving the right definition but a wrong answer in a new situation may suggest the idea was learned as a formula without being applied. This is a possible gap, not a certain one."
       },
       "hints": [
         "Look at the sentence that says how many of all essays are AI-written. Why might the question give you that number?",
         "Try imagining a group of 1000 essays. How many of them are AI-written, and how many are written by humans?",
         "Now look only at the essays the detector flags. How many come from the AI group, how many from the human group, and which group is larger?"
       ],
-      "retest_question_id": "T5b"
+      "retest_question_id": "T5b",
+      "worked_example": {
+        "title": {
+          "en": "Count it out",
+          "bn": "গুনে দেখো"
+        },
+        "lines": [
+          {
+            "en": "Imagine 1,000 essays.",
+            "bn": "ধরো ১,০০০টি রচনা আছে।"
+          },
+          {
+            "en": "20 are AI-written (2%). The detector flags 19 of them (95%).",
+            "bn": "২০টি AI-লিখিত (২%)। ডিটেক্টর তার ১৯টি চিহ্নিত করে (৯৫%)।"
+          },
+          {
+            "en": "980 are human-written. The detector wrongly flags 49 of them (5%).",
+            "bn": "৯৮০টি মানুষের লেখা। ডিটেক্টর ভুল করে ৪৯টি চিহ্নিত করে (৫%)।"
+          },
+          {
+            "en": "So 68 essays are flagged (19 + 49). Only 19 of those 68 are AI-written.",
+            "bn": "তাই মোট ৬৮টি রচনা চিহ্নিত (১৯ + ৪৯)। এর মধ্যে মাত্র ১৯টি AI-লিখিত।"
+          }
+        ],
+        "conclusion": {
+          "en": "19 ÷ 68 ≈ 27.9%, about 28%. Not 95%.",
+          "bn": "১৯ ÷ ৬৮ ≈ ২৭.৯%, প্রায় ২৮%। ৯৫% নয়।"
+        }
+      }
     },
     {
       "id": "c5_understood",
@@ -44,15 +72,43 @@
         "twist_correct": true,
         "misconception_id": "none",
         "evidence": "So 68 essays are flagged and 19 of them are AI-written",
-        "explanation": "You separated the AI-written and human-written essays first and only then looked at the flagged ones. That is the step that lets the base rate do its work. Your reasoning and your final result match.",
-        "why": "This answer is evidence consistent with understanding how base rates affect a positive result. One question cannot show this for certain."
+        "explanation": "The essays are split into AI-written and human-written first, and only then are the flagged ones counted. That is the step that lets the base rate do its work. The reasoning and the final result match.",
+        "why": "This answer is consistent with understanding how base rates affect a flagged result. One question cannot show this for certain."
       },
       "hints": [
         "Try changing how common AI-written essays are in the question. What would you expect to happen to the chance that a flagged essay is AI-written?",
-        "What if the detector made fewer mistakes on human-written essays? Which of your counts would change, and which would stay the same?",
+        "What if the detector made fewer mistakes on human-written essays? Which counts would change, and which would stay the same?",
         "How would you explain to a classmate why a detector that catches most AI essays can still be wrong about many of the essays it flags?"
       ],
-      "retest_question_id": "T5b"
+      "retest_question_id": "T5b",
+      "worked_example": {
+        "title": {
+          "en": "Count it out",
+          "bn": "গুনে দেখো"
+        },
+        "lines": [
+          {
+            "en": "Imagine 1,000 essays.",
+            "bn": "ধরো ১,০০০টি রচনা আছে।"
+          },
+          {
+            "en": "20 are AI-written (2%). The detector flags 19 of them (95%).",
+            "bn": "২০টি AI-লিখিত (২%)। ডিটেক্টর তার ১৯টি চিহ্নিত করে (৯৫%)।"
+          },
+          {
+            "en": "980 are human-written. The detector wrongly flags 49 of them (5%).",
+            "bn": "৯৮০টি মানুষের লেখা। ডিটেক্টর ভুল করে ৪৯টি চিহ্নিত করে (৫%)।"
+          },
+          {
+            "en": "So 68 essays are flagged (19 + 49). Only 19 of those 68 are AI-written.",
+            "bn": "তাই মোট ৬৮টি রচনা চিহ্নিত (১৯ + ৪৯)। এর মধ্যে মাত্র ১৯টি AI-লিখিত।"
+          }
+        ],
+        "conclusion": {
+          "en": "19 ÷ 68 ≈ 27.9%, about 28%. Not 95%.",
+          "bn": "১৯ ÷ ৬৮ ≈ ২৭.৯%, প্রায় ২৮%। ৯৫% নয়।"
+        }
+      }
     },
     {
       "id": "c5_retest_understood",
@@ -70,14 +126,42 @@
         "twist_correct": true,
         "misconception_id": "none",
         "evidence": "So 108 test positive and 9 of them are sick",
-        "explanation": "You counted the sick and healthy people separately and then focused on the people who tested positive. That is the key move for a question about base rates. Your counts and your final result agree.",
-        "why": "This answer may be evidence consistent with understanding, because the same idea was applied in a new setting. A single re-test is not proof of learning."
+        "explanation": "The people are split into sick and healthy first, and only then are those who test positive counted. That is the key move for a base-rate question. The counts and the final result agree.",
+        "why": "The same idea was applied in a new setting, which is consistent with understanding. A single re-test is not proof of learning."
       },
       "hints": [
         "Compare this question with the essay detector. What stayed the same about the way the groups are counted?",
         "If a much larger share of people had the disease, how would the number of false positives compare with the number of true positives?"
       ],
-      "retest_question_id": "T5a"
+      "retest_question_id": "T5a",
+      "worked_example": {
+        "title": {
+          "en": "Count it out",
+          "bn": "গুনে দেখো"
+        },
+        "lines": [
+          {
+            "en": "Imagine 1,000 people.",
+            "bn": "ধরো ১,০০০ জন মানুষ আছে।"
+          },
+          {
+            "en": "10 have the disease (1%). The test catches 9 of them (90%).",
+            "bn": "১০ জনের রোগ আছে (১%)। টেস্ট তাদের ৯ জনকে ধরে (৯০%)।"
+          },
+          {
+            "en": "990 are healthy. The test wrongly flags 99 of them (10%).",
+            "bn": "৯৯০ জন সুস্থ। টেস্ট ভুল করে ৯৯ জনকে পজিটিভ দেখায় (১০%)।"
+          },
+          {
+            "en": "So 108 test positive (9 + 99). Only 9 of those 108 are sick.",
+            "bn": "তাই মোট ১০৮ জন পজিটিভ (৯ + ৯৯)। এর মধ্যে মাত্র ৯ জন অসুস্থ।"
+          }
+        ],
+        "conclusion": {
+          "en": "9 ÷ 108 ≈ 8.3%, about 8%. Not 90%.",
+          "bn": "৯ ÷ ১০৮ ≈ ৮.৩%, প্রায় ৮%। ৯০% নয়।"
+        }
+      }
     },
     {
       "id": "c2_gamblers_fallacy",
@@ -95,15 +179,35 @@
         "twist_correct": false,
         "misconception_id": "M1",
         "evidence": "tails should come soon to balance it out",
-        "explanation": "Your definition of independent events is correct. Think about what it says about a fair coin: does the coin have any way of remembering the earlier tosses? Use your own definition to decide whether the earlier heads can change the next toss.",
-        "why": "This may suggest the definition was remembered but not applied to a streak. It is a possible gap, and one answer cannot confirm it."
+        "explanation": "The definition of independent events is correct. A fair coin has no memory of earlier tosses, so earlier heads cannot change the next toss. The student's own definition can be used to check this.",
+        "why": "The definition was remembered but not applied to a streak, which may suggest a gap. One answer cannot confirm it."
       },
       "hints": [
         "Look back at your own definition of independent events. What does it say about the second toss once you know the first toss?",
         "Imagine the coin could remember five heads in a row. What would have to be different about the coin for that to happen?",
         "If the next toss really depended on the earlier ones, would the rule P(A and B) = P(A) x P(B) still hold? Compare that with what you wrote in the recall question."
       ],
-      "retest_question_id": "T2b"
+      "retest_question_id": "T2b",
+      "worked_example": {
+        "title": {
+          "en": "Think it through",
+          "bn": "ভেবে দেখো"
+        },
+        "lines": [
+          {
+            "en": "A fair coin has two equally likely sides on every toss.",
+            "bn": "ন্যায্য মুদ্রার প্রতিটি টসে দুটি পিঠই সমান সম্ভাব্য।"
+          },
+          {
+            "en": "Five heads in a row do not change the coin. It has no memory.",
+            "bn": "পরপর পাঁচবার হেড এলেও মুদ্রা বদলায় না। তার কিছু মনে থাকে না।"
+          }
+        ],
+        "conclusion": {
+          "en": "The next toss: heads has a 1 in 2 chance (50%).",
+          "bn": "পরের টসে হেড আসার সম্ভাবনা ২-এর মধ্যে ১ (৫০%)।"
+        }
+      }
     }
   ]
 }

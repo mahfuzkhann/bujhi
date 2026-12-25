@@ -68,7 +68,7 @@ def test_every_translation_key_used_by_the_code_exists():
     literal = {k for k in re.findall(r'\bt\(\s*"([\w.]+)"', code) if not k.endswith(".")}
     dotted = set(re.findall(
         r'"((?:nav|lang|btn|status|home|pick|demo|step|twist|retest|answer|confidence|privacy|usage|result|ribbon|fallback|verdict|'
-        r'why|evidence|misconception|answers|disagree|hints|next|compare|progress|details|conf|history|map|state|about|error)'
+        r'why|evidence|misconception|answers|disagree|hints|next|compare|progress|details|conf|history|map|state|about|error|row|well|headline|insight|pattern|tour)'
         r'\.[A-Za-z0-9_.]*[A-Za-z0-9_])"', code))
 
     # Keys the code builds at run time ("verdict." + name, "confidence." + number, ...): list every expansion.
@@ -78,6 +78,7 @@ def test_every_translation_key_used_by_the_code_exists():
     expanded |= {f"progress.next.{r}" for r in results[1:]} | {"progress.next.untested"}
     expanded |= {f"confidence.{n}" for n in range(1, 6)} | {f"pick.lang.{c}" for c in ("en", "bn", "banglish")}
     expanded |= {f"step.{s}" for s in ("recall", "twist", "result")}
+    expanded |= {f"headline.{r}.{who}" for r in results for who in ("you", "they")} | {f"insight.{r}" for r in results}
 
     missing = sorted((literal | dotted | expanded) - keys)
     assert len(literal | dotted) > 40                                   # the scan itself found the keys

@@ -139,6 +139,21 @@ class HintResponse(BaseModel):
     example: SavedExampleInfo | None = None
 
 
+class LocalizedText(BaseModel):
+    """A short text in both interface languages (Bangla is an unreviewed draft)."""
+
+    en: str = Field(min_length=1)
+    bn: str = Field(min_length=1)
+
+
+class WorkedExample(BaseModel):
+    """The saved 'count it out' walk-through shown with a demo sample (never produced by the model)."""
+
+    title: LocalizedText
+    lines: list[LocalizedText] = Field(min_length=1, max_length=8)
+    conclusion: LocalizedText
+
+
 class DemoSampleOut(BaseModel):
     id: str
     label_en: str
@@ -153,6 +168,7 @@ class DemoSampleOut(BaseModel):
     result: DiagnoseResponse
     hints: list[str]
     retest_question_id: str
+    worked_example: WorkedExample | None = None
 
 
 class DemoListResponse(BaseModel):

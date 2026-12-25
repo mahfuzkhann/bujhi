@@ -14,7 +14,9 @@ Expected demo_cache.json shape:
       "answer_language": "en", "recall_answer": "...", "twist_answer": "...",
       "confidence": 5,
       "model_output": {recall_correct, twist_correct, misconception_id, evidence, explanation, why},
-      "hints": ["...", "...", "..."], "retest_question_id": "T5b"
+      "hints": ["...", "...", "..."], "retest_question_id": "T5b",
+      "worked_example": {"title": {"en": "...", "bn": "..."}, "lines": [{"en": "...", "bn": "..."}],
+                         "conclusion": {"en": "...", "bn": "..."}}      (optional)
     }
   ]
 }
@@ -30,7 +32,15 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app import config
 from app.content import ContentError, ContentLookupError, ContentStore
 from app.diagnosis import build_diagnose_response
-from app.schemas import DemoListResponse, DemoSampleOut, Language, ModelDiagnosis, SavedExampleInfo, clean_answer
+from app.schemas import (
+    DemoListResponse,
+    DemoSampleOut,
+    Language,
+    ModelDiagnosis,
+    SavedExampleInfo,
+    WorkedExample,
+    clean_answer,
+)
 
 logger = logging.getLogger("bujhi.demo")
 
@@ -51,6 +61,7 @@ class DemoSample(BaseModel):
     model_output: ModelDiagnosis
     hints: list[str] = Field(min_length=1, max_length=3)
     retest_question_id: str
+    worked_example: WorkedExample | None = None
 
     @field_validator("recall_answer", "twist_answer", mode="before")
     @classmethod
@@ -120,6 +131,7 @@ class DemoLibrary:
                     result=result,
                     hints=list(sample.hints),
                     retest_question_id=sample.retest_question_id,
+                    worked_example=sample.worked_example,
                 )
             )
         return DemoListResponse(samples=items)

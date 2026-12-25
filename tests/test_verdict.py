@@ -64,3 +64,13 @@ def test_invalid_confidence_rejected(bad):
 def test_unsupported_language_rejected():
     with pytest.raises(ValueError):
         confidence_sentence(5, "memorized_maybe", "fr")
+
+
+def test_third_person_notes_for_saved_examples():
+    assert confidence_sentence(5, "memorized_maybe", "en", third_person=True) == "The student was 5/5 confident, but the twist answer shows a gap."
+    assert confidence_sentence(2, "understood", "en", third_person=True) == "The student understood it, but doubted themselves."
+    assert confidence_sentence(3, "understood", "en", third_person=True) is None          # same rules, same cut-offs
+    assert "৫" in confidence_sentence(5, "foundation_gap", "bn", third_person=True)
+    assert "Shikkharthi" in confidence_sentence(4, "memorized_maybe", "banglish", third_person=True)
+    # the default stays second person, for a student's own result
+    assert confidence_sentence(5, "memorized_maybe", "en").startswith("You were")

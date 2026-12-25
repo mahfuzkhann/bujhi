@@ -309,7 +309,10 @@ def build_diagnose_response(
     fallback_reason: str | None = None,
     example: SavedExampleInfo | None = None,
 ) -> DiagnoseResponse:
-    """Combine Gemini's fields with the CODE-decided verdict and confidence sentence."""
+    """Combine Gemini's fields with the CODE-decided verdict and confidence sentence.
+
+    A saved example is about a sample student, so its confidence note is worded in the third person.
+    """
     verdict = compute_verdict(model_output.recall_correct, model_output.twist_correct)
 
     misconception = None
@@ -331,6 +334,6 @@ def build_diagnose_response(
         explanation=model_output.explanation,
         why=model_output.why,
         confidence=confidence,
-        confidence_sentence=confidence_sentence(confidence, verdict, language),
+        confidence_sentence=confidence_sentence(confidence, verdict, language, third_person=source != "live"),
         example=example,
     )

@@ -24,6 +24,19 @@ _DOUBT_SENTENCES = {
 }
 
 
+# The same two notes, worded about "the student" for saved examples (never shown as a visitor's own result).
+_GAP_SENTENCES_THIRD = {
+    "en": "The student was {x}/5 confident, but the twist answer shows a gap.",
+    "bn": "শিক্ষার্থী ৫-এর মধ্যে {x} নিশ্চিত ছিল, কিন্তু টুইস্ট প্রশ্নের উত্তরে একটি ফাঁক দেখা যাচ্ছে।",
+    "banglish": "Shikkharthi 5 er moddhe {x} confident chilo, kintu twist answer-e ekta gap dekha jachche.",
+}
+_DOUBT_SENTENCES_THIRD = {
+    "en": "The student understood it, but doubted themselves.",
+    "bn": "শিক্ষার্থী বিষয়টি বুঝেছে, কিন্তু নিজের ওপর সন্দেহ করেছে।",
+    "banglish": "Shikkharthi bishoyta bujhechhe, kintu nijer upor shondeho korechhe.",
+}
+
+
 def compute_verdict(recall_correct: bool, twist_correct: bool) -> Verdict:
     """Return the verdict for the two correctness flags.
 
@@ -40,8 +53,10 @@ def compute_verdict(recall_correct: bool, twist_correct: bool) -> Verdict:
     return "memorized_maybe"
 
 
-def confidence_sentence(confidence: int, verdict: str, language: str) -> str | None:
+def confidence_sentence(confidence: int, verdict: str, language: str, third_person: bool = False) -> str | None:
     """Return the confidence note, or None when neither rule applies.
+
+    `third_person=True` words the note about "the student" (used for saved examples).
 
     * confidence >= 4 and verdict != understood -> "You were X/5 confident, ..."
     * confidence <= 2 and verdict == understood -> "You understood it, ..."
@@ -56,7 +71,7 @@ def confidence_sentence(confidence: int, verdict: str, language: str) -> str | N
         score = str(confidence)
         if language == "bn":
             score = score.translate(_BANGLA_DIGITS)
-        return _GAP_SENTENCES[language].format(x=score)
+        return (_GAP_SENTENCES_THIRD if third_person else _GAP_SENTENCES)[language].format(x=score)
     if confidence <= 2 and verdict == "understood":
-        return _DOUBT_SENTENCES[language]
+        return (_DOUBT_SENTENCES_THIRD if third_person else _DOUBT_SENTENCES)[language]
     return None

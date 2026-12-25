@@ -129,9 +129,9 @@ def test_demo_cache_is_consistent_with_content(content):
 def test_demo_verdicts_come_from_code(content):
     by_id = {s.id: s.result for s in load_demo_library(content).to_response(content).samples}
     assert by_id["c5_memorizing"].verdict == "memorized_maybe"
-    assert by_id["c5_memorizing"].confidence_sentence == "You were 5/5 confident, but the twist answer shows a gap."
+    assert by_id["c5_memorizing"].confidence_sentence == "The student was 5/5 confident, but the twist answer shows a gap."
     assert by_id["c5_understood"].verdict == "understood"
-    assert by_id["c5_understood"].confidence_sentence == "You understood it, but you doubted yourself."
+    assert by_id["c5_understood"].confidence_sentence == "The student understood it, but doubted themselves."
 
 
 # --------------------------------------------- validation catches mistakes

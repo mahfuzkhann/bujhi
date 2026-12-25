@@ -29,9 +29,10 @@ These are educational indicators, **not diagnoses**. Two questions cannot prove 
 ## How it works
 
 1. **Home**: one headline, **Start learning**, and a small **Try Judge Demo (English)** link. The interface language (EN / বাংলা) is always in the top bar.
+   - **The Judge Demo is a 3-step walkthrough with a sample student** (no login, no API key, no AI call): (1) a familiar textbook question, what the student answered, and that it was correct; (2) the same idea in a new situation, the student's answer, that it was not correct, and how sure the student felt; (3) what Bujhi found. Two sample students can be switched on step 1 (a memorizing student and one who understood). Everything is labelled as a demo, and "Try it with your own answer" leaves the demo and uses live AI.
 2. **Choose**: pick a concept and an answer language (English, Bangla, or Banglish = Bangla written with English letters). The interface language and the answer language are independent.
 3. **Recall** question, then **Twist** question with the confidence slider (chosen before submitting).
-4. **Result**: the verdict (icon plus words), one short explanation, the confidence insight when it applies, and one next step. Everything else (why, possible misconception, submitted answers, disagree) is in collapsed sections.
+4. **Result**: the verdict (icon plus words) and one plain-language sentence (for example, "answered the textbook question correctly, but struggled to apply the idea in a new situation"), a three-box strip (familiar question / new situation / confidence), then four short rows: *What went well*, *Where it broke down*, *Why Bujhi sees a possible gap* and *Key insight*, and one *Next step*. Demo results also show a "Count it out" worked example. Submitted answers and "Disagree" are collapsed.
 5. **Hints and re-test**: up to three progressive hints shown one at a time (they never give the final answer), then a different twist question with a short before/after comparison.
 6. **Progress**: what was understood, where there may be a gap, and what to practise next, plus a separate **Learning map** (concepts grouped by level, each showing what it builds on) and a collapsed **Details** section with the memorization gap (recall % minus twist %).
 
@@ -123,6 +124,8 @@ Limits of this method: one human label per row, no inter-rater agreement, small 
 - **T5a and T5b list `M6` as a target, but `M6` belongs to concept C4 while both questions belong to C5.** The data is kept as supplied. The app only offers misconceptions that belong to the question's own concept, so a C5 diagnosis can never return the unrelated C4 misconception. The validator reports this as a warning.
 - **R5** ("Define conditional probability") is attached to C5 (Base rates) although it defines the C3 idea. Kept as supplied; C3 has its own recall question (R3).
 - Seed misconceptions had no display names; short `name` / `name_bn` values were added. Items added later are marked `"origin": "added"`.
+- Every misconception now also has a one-sentence learning point, `insight` / `insight_bn` (shown as the *Key insight* on the result screen). This is new teaching text written for the redesign; a teacher should review it.
+- `demo_cache.json` holds the worked "Count it out" examples shown in the demo (for T5a: 1,000 essays → 20 AI-written, 19 flagged; 980 human-written, 49 wrongly flagged; 68 flagged in total; 19 ÷ 68 ≈ 27.9%). They are saved text, not model output, and are checked against `content.json` by the tests.
 - **All Bangla text is a draft** (`"bn_reviewed": false` everywhere) and needs review by a fluent speaker.
 - The mathematics of the added questions was checked by hand (for example T5a: 19 / (19 + 49) ≈ 28%; T5b: 9 / (9 + 99) = 1/12) and by tests, but a teacher should still review them.
 - T7a is adapted from a well-known two-hospitals sample-size problem from the judgment-and-decision-making literature.
@@ -134,6 +137,7 @@ Limits of this method: one human label per row, no inter-rater agreement, small 
 - Misconception labels come from a small hand-written library (9 misconceptions) and cover only part of the possible errors.
 - One topic, 8 concepts, 25 questions. Confidence is a single slider.
 - Nothing here has been tested with real students, and the interface has not been tested with a screen reader or on a range of real devices.
+- Live results use the model's own explanation, so their wording and the amount of detail vary. The plain-language headline, the strip, the confidence note and the verdict come from fixed code and text, so they always match the result. The saved demo samples are written in the third person ("the student"); live feedback speaks to the student ("you").
 - The rate limiter and live-AI budget are in memory and single-process.
 - The request-size guard (32 KB) checks the `Content-Length` header only. The app sends a Content-Security-Policy that allows only its own origin (the `/docs` page is exempt because it loads Swagger UI from a CDN).
 - No claim of scientific validation or learning gains is made.

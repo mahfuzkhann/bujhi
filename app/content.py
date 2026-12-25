@@ -167,7 +167,7 @@ def validate_content(data: Any) -> ValidationReport:
             report.errors.append(f"{where}: must be a JSON object.")
             continue
         misconception_id = claim_id(misconception, "misconception", where)
-        for key in ("wrong_belief", "name", "name_bn"):
+        for key in ("wrong_belief", "name", "name_bn", "insight", "insight_bn"):
             _require_text(report, misconception, key, where)
         _require_bn_flag(report, misconception, where)
         linked_concept = misconception.get("concept_id")
@@ -350,6 +350,8 @@ class ContentStore:
                     "concept_id": m["concept_id"],
                     "name": m["name"],
                     "name_bn": m["name_bn"],
+                    "insight": m["insight"],
+                    "insight_bn": m["insight_bn"],
                     "bn_reviewed": m.get("bn_reviewed", False),
                 }
                 for m in self.data["misconceptions"]
